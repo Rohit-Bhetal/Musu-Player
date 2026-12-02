@@ -1,5 +1,9 @@
 FROM python:3.12-slim
 
+# Production runs this on a Termux-hosted Android phone (see termux/), not
+# this image — a home residential IP is what actually gets past YouTube's
+# bot-check; this Dockerfile is kept for local dev/testing only.
+
 # Mainline yt-dlp cannot decode YouTube's SABR streaming protocol at all
 # (open core limitation, github.com/yt-dlp/yt-dlp/pull/13515 — unmerged as of
 # Nov 2026). That PR's own dev branch, from an actual yt-dlp maintainer, adds
@@ -19,16 +23,6 @@ RUN curl -fsSL https://deb.nodesource.com/setup_22.x | bash - \
     && git clone --depth 1 https://github.com/Brainicism/bgutil-ytdlp-pot-provider.git /opt/bgutil \
     && cd /opt/bgutil/server && npm ci && npx tsc \
     && apt-get purge -y --auto-remove curl git && rm -rf /var/lib/apt/lists/*
-
-# wireproxy (userspace WireGuard, no NET_ADMIN/root needed) runs any real
-# WireGuard config — e.g. a ProtonVPN one, mounted read-only at runtime via
-# VPN_CONFIG_PATH — as a local HTTP proxy, exiting yt-dlp's traffic through
-# that provider's IP instead of this host's own, which YouTube's bot-check
-# flags. Cloudflare WARP was tried first (free, no account needed) but its
-# IP pool turned out to already be broadly pre-flagged by YouTube.
-RUN apt-get update && apt-get install -y --no-install-recommends curl ca-certificates \
-    && curl -fsSL "https://github.com/windtf/wireproxy/releases/download/v1.1.3/wireproxy_linux_amd64.tar.gz" | tar -xz -C /usr/local/bin wireproxy \
-    && apt-get purge -y --auto-remove curl && rm -rf /var/lib/apt/lists/*
 
 COPY server.py /app/server.py
 WORKDIR /app

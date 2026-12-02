@@ -10,18 +10,10 @@ afterEach(() => {
 })
 
 describe('apiSource.search', () => {
-  it('returns empty, and never calls Piped, when Audius has no results', async () => {
-    const urls: string[] = []
-    vi.stubGlobal(
-      'fetch',
-      vi.fn(async (url: string) => {
-        urls.push(url)
-        return jsonResponse({ data: [] })
-      }),
-    )
+  it('returns empty when Audius has no results', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => jsonResponse({ data: [] })))
 
     expect(await apiSource.search('some song')).toEqual([])
-    expect(urls.some((u) => u.includes('pipedapi'))).toBe(false)
   })
 
   it('returns Audius results directly', async () => {
@@ -194,26 +186,6 @@ describe('apiSource.getStreamUrl', () => {
       'https://api.audius.co/v1/tracks/abc123/stream?app_name=spothub',
     )
     expect(fetchSpy).not.toHaveBeenCalled()
-  })
-
-  it('picks the highest-bitrate Piped audio stream', async () => {
-    vi.stubGlobal(
-      'fetch',
-      vi.fn(async () =>
-        jsonResponse({
-          title: 't',
-          uploader: 'u',
-          thumbnailUrl: 'th',
-          duration: 1,
-          audioStreams: [
-            { url: 'low', bitrate: 64000 },
-            { url: 'high', bitrate: 160000 },
-          ],
-        }),
-      ),
-    )
-
-    expect(await apiSource.getStreamUrl('piped:abc123')).toBe('high')
   })
 
   it('streams YouTube through our own route, with no lookup from the browser', async () => {

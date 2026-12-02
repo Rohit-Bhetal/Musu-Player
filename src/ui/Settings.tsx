@@ -70,6 +70,61 @@ function Storage(): JSX.Element {
   )
 }
 
+interface ExtractorHealth {
+  status: string
+  uptime_s?: number
+  bgutil?: string
+}
+
+const formatUptime = (seconds: number): string => {
+  const h = Math.floor(seconds / 3600)
+  const m = Math.floor((seconds % 3600) / 60)
+  return h > 0 ? `${h}h ${m}m` : `${m}m`
+}
+
+/** Polls the Termux-hosted extractor's own /health (see extractor/server.py
+ * and extractor/termux/README.md) through our same-origin proxy — the
+ * phone's tunnel URL never reaches the browser. */
+function ServerHealth(): JSX.Element {
+  const [health, setHealth] = useState<ExtractorHealth | null>(null)
+  const [checkedAt, setCheckedAt] = useState<number | null>(null)
+  const [unreachable, setUnreachable] = useState(false)
+
+  useEffect(() => {
+    let cancelled = false
+    const check = () => {
+      fetch('/api/youtube/health')
+        .then((res) => res.json())
+        .then((data: ExtractorHealth) => {
+          if (cancelled) return
+          setUnreachable(data.status !== 'ok')
+          setHealth(data)
+          setCheckedAt(Date.now())
+        })
+        .catch(() => {
+          if (cancelled) return
+          setUnreachable(true)
+          setCheckedAt(Date.now())
+        })
+    }
+    check()
+    const id = setInterval(check, 30_000)
+    return () => {
+      cancelled = true
+      clearInterval(id)
+    }
+  }, [])
+
+  return (
+    <div className="card">
+      <Value label="Extractor" value={health === null ? 'Checking…' : unreachable ? 'Offline' : 'Online'} />
+      {health?.uptime_s !== undefined ? <Value label="Uptime" value={formatUptime(health.uptime_s)} /> : null}
+      {health?.bgutil ? <Value label="POT server (bgutil)" value={health.bgutil === 'up' ? 'Up' : 'Down'} /> : null}
+      {checkedAt ? <Value label="Last checked" value={new Date(checkedAt).toLocaleTimeString()} /> : null}
+    </div>
+  )
+}
+
 function Account(): JSX.Element | null {
   const user = useStore(currentUser)
   if (!firebaseConfigured) return null
@@ -163,6 +218,9 @@ export function Settings(): JSX.Element {
         <Value label="Service worker" value={sw} />
         <Value label="Network" value={isOnline ? 'Online' : 'Offline'} />
       </div>
+
+      <h2>Server health</h2>
+      <ServerHealth />
 
       <h2>Player log</h2>
       {events.length === 0 ? (

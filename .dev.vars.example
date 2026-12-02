@@ -8,6 +8,17 @@ YOUTUBE_API_KEY=replace_with_your_api_key
 # US,GB,KR,BR — but locally Cloudflare reports its own edge, so pin yours here.
 CHART_REGIONS=IN,US,GB,KR
 
+# The extractor box (see extractor/, extractor/termux/README.md for the
+# Termux-hosted setup). Without these, YouTube rows appear in search but will
+# not play — everything else is unaffected.
+EXTRACTOR_URL=http://localhost:8099
+EXTRACTOR_TOKEN=replace_with_a_long_random_string
+
+# Optional: the Vercel bridge (see bridge/README.md) — Settings > Server
+# health reads from here instead of asking the phone directly when set.
+# Unset is fine; health.ts falls back to EXTRACTOR_URL's own /health.
+BRIDGE_URL=
+BRIDGE_SECRET=
 
 # Optional: a self-hosted Lyrica instance (github.com/Wilooper/Lyrica), tried
 # before LRCLIB for every track regardless of which backend it streams from.

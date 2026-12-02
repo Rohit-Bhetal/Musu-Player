@@ -1,0 +1,57 @@
+import type { VercelRequest, VercelResponse } from '@vercel/node'
+import { Redis } from '@upstash/redis'
+import { updateExtractorUrl } from '../lib/cloudflare'
+
+const redis = Redis.fromEnv()
+
+interface ExtractorHealth {
+  status?: string
+  uptime_s?: number
+  bgutil?: string
+}
+
+interface State {
+  url: string
+  health: ExtractorHealth | null
+  reportedAt: number
+}
+
+const STATE_KEY = 'extractor:state'
+
+/**
+ * The phone's boot script POSTs here — on a fresh tunnel URL, and on a
+ * periodic heartbeat with just a fresh health reading. Stores the latest
+ * state for /api/health to serve, and pushes a changed URL to Cloudflare
+ * Pages so EXTRACTOR_URL never needs a manual update.
+ */
+export default async function handler(req: VercelRequest, res: VercelResponse) {
+  if (req.method !== 'POST') return res.status(405).json({ error: 'method not allowed' })
+
+  if (req.headers['x-bridge-secret'] !== process.env.BRIDGE_SECRET) {
+    return res.status(403).json({ error: 'forbidden' })
+  }
+
+  const body = req.body as { url?: unknown; health?: unknown }
+  if (!body || typeof body.url !== 'string' || !body.url) {
+    return res.status(400).json({ error: 'url is required' })
+  }
+  const url = body.url
+  const health = (body.health ?? null) as ExtractorHealth | null
+
+  const previous = await redis.get<State>(STATE_KEY)
+  const urlChanged = !previous || previous.url !== url
+
+  await redis.set<State>(STATE_KEY, { url, health, reportedAt: Date.now() })
+
+  if (!urlChanged) return res.status(200).json({ ok: true, urlChanged: false })
+
+  try {
+    await updateExtractorUrl(url)
+    return res.status(200).json({ ok: true, urlChanged: true, cloudflareUpdated: true })
+  } catch (e) {
+    // State is saved regardless — the dashboard still reflects reality even
+    // if the Cloudflare side failed; surface the failure so boot.sh's log
+    // shows it instead of silently drifting.
+    return res.status(200).json({ ok: true, urlChanged: true, cloudflareUpdated: false, error: String(e) })
+  }
+}

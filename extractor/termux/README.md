@@ -1,0 +1,106 @@
+# Running the extractor on a phone (Termux)
+
+Turns a spare Android phone into an always-on extractor box. The whole point
+is the phone's **residential IP** — the one kind of IP YouTube's bot-check
+actually trusts — which a datacenter box (Cloud Run, a VPS) doesn't have, and
+which is what every earlier version of this extractor was fighting VPNs and
+proof-of-origin tokens to fake. No VPN needed here; the real thing is free.
+
+## What you need
+
+- The phone (tested against a Samsung Galaxy M21 / SM-M215F), on your home
+  WiFi, charging permanently (a cracked/broken screen is fine — nothing here
+  needs a display).
+- From **F-Droid**, not the Play Store (Play Store Termux is deprecated and
+  can't install packages correctly):
+  - [Termux](https://f-droid.org/packages/com.termux/)
+  - [Termux:Boot](https://f-droid.org/packages/com.termux.boot/) — runs a
+    script automatically when the phone boots, so the server comes back by
+    itself after a power cut or OS update with nobody touching the phone.
+  - [Termux:API](https://f-droid.org/packages/com.termux.api/) — provides
+    `termux-wake-lock`, which stops Android's battery optimization from
+    suspending the process in the background.
+
+## Setup
+
+1. Open Termux, grant it storage permission if asked, then:
+   ```
+   pkg install git -y
+   git clone <this-repo-url> spothub
+   cd spothub
+   bash extractor/termux/setup.sh
+   ```
+2. Follow the printed next steps exactly — in particular:
+   - **Battery**: Android Settings > Apps > Termux > Battery > **Unrestricted**.
+     Skipping this is the #1 reason a "headless always-on server" silently
+     stops responding after a few hours — Android just kills the background
+     process to save power.
+   - **Autostart permission**: some Android skins (MIUI, OneUI, etc.) have a
+     separate "allow autostart" toggle per app beyond the standard battery
+     setting — check Settings > Apps > Termux (and Termux:Boot) for it if the
+     boot script doesn't run after a reboot.
+3. Reboot the phone once. This is the real test: unplug/replug or
+   Settings > System > Reboot, then wait ~30s and confirm via SSH (see below)
+   that the server and tunnel came up on their own, with no app opened.
+
+## Getting the public URL
+
+`cloudflared` runs a **quick tunnel** — no Cloudflare account or domain
+needed, but the random `*.trycloudflare.com` hostname it's assigned **changes
+every time it restarts**, including every phone reboot. There's no way to
+avoid this without a domain (see "Upgrading" below).
+
+**Automatic (recommended)**: deploy `bridge/` to Vercel first (see
+`bridge/README.md`), then give `setup.sh` its URL when prompted. From then on,
+`boot.sh` reports every new tunnel URL to the bridge, which updates
+`EXTRACTOR_URL` on the Cloudflare Pages project and redeploys it — nothing to
+do by hand, including across reboots.
+
+**Manual (if you skipped the bridge)**: SSH in and read the current URL
+yourself.
+
+```
+ssh u0_a<uid>@<phone's-LAN-IP> -p 8022
+cat ~/extractor-url.log
+```
+
+(Run `whoami` in Termux once if you don't know your `u0_a<uid>` username; find
+the phone's LAN IP in its WiFi settings, or `ip addr` in Termux.)
+
+Take the newest URL in that log and set it as `EXTRACTOR_URL` in the
+Cloudflare Pages dashboard (Settings > Environment variables, both Production
+and Preview), alongside the `EXTRACTOR_TOKEN` printed once by `setup.sh`.
+**Every time the phone reboots, repeat this** — check the log, update the env
+var if the URL changed. (Re-run `setup.sh` any time to add the bridge later
+and stop doing this by hand.)
+
+## Health and logs
+
+- `~/extractor.log` — the Python server's own stdout/stderr (yt-dlp errors,
+  POT token activity).
+- `~/cloudflared.log` — the tunnel's raw output.
+- `~/extractor-url.log` — just the timestamped URL history.
+- `~/bridge-report.log` — the bridge's response to each report (only present
+  if `BRIDGE_URL` was set) — check here first if the dashboard looks stale.
+- `GET /health` on the extractor itself reports `{"status": "ok", "uptime_s":
+  ..., "bgutil": "up"|"down"}`. `functions/api/youtube/health.ts` serves this
+  to the in-app Settings > Server health section, via the bridge if
+  configured or by asking the phone directly otherwise.
+
+## Upgrading to a stable URL
+
+If you ever add a domain to Cloudflare, the bridge (or the manual SSH step)
+goes away entirely: create a named tunnel (`cloudflared tunnel create`,
+`cloudflared tunnel route dns`) instead of a quick tunnel, and change one line
+in `~/.termux/boot/start-extractor.sh` to use it — the hostname then never
+changes again, and `EXTRACTOR_URL` only ever needs to be set once, by hand,
+forever.
+
+## Cookies (optional)
+
+`server.py` already supports `YOUTUBE_COOKIES_FILE` — export a real YouTube
+account's cookies (e.g. via a browser extension) to a file on the phone,
+`export YOUTUBE_COOKIES_FILE=~/extractor/cookies.txt` in `boot.sh` before the
+server starts. Not required (the residential IP alone already fixed most of
+the bot-check failures a datacenter IP was getting), but worth trying if a
+specific track still won't resolve.

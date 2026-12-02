@@ -9,13 +9,10 @@ import { logEvent } from '../diagnostics'
  *
  * youtube: audio arrives through our own Pages function, which is what makes it
  * CORS-fetchable and therefore downloadable; it needs the extractor box in
- * extractor/ behind it. See docs/MUSIC_SOURCE.md. The Piped code below is kept,
- * working and tested, but unreachable: search() never produces a piped:-prefixed
- * id, by design, not by accident.
+ * extractor/ behind it. See docs/MUSIC_SOURCE.md.
  */
 const AUDIUS_API = 'https://api.audius.co/v1'
 const APP_NAME = 'spothub'
-const PIPED_INSTANCES = ['https://pipedapi.kavin.rocks', 'https://pipedapi-libre.kavin.rocks']
 const LRCLIB_API = 'https://lrclib.net/api'
 /** Served by functions/api/lyrics.ts — see docs/MUSIC_SOURCE.md. 503s (and so
  * falls through to LRCLIB below) whenever no Lyrica instance is configured. */
@@ -24,7 +21,7 @@ const LYRICA_PATH = '/api/lyrics'
 const YT_AUDIO_PATH = '/api/youtube/audio'
 const RADIO_API = 'https://de1.api.radio-browser.info/json'
 
-type Backend = 'audius' | 'youtube' | 'piped' | 'radio'
+type Backend = 'audius' | 'youtube' | 'radio'
 
 const message = (e: unknown): string => (e instanceof Error ? e.message : String(e))
 
@@ -38,7 +35,7 @@ function splitId(id: string): [Backend, string] {
   // throwing here with a clear error.
   if (i < 0) throw new Error(`unknown track id ${id}`)
   const backend = id.slice(0, i)
-  if (backend !== 'audius' && backend !== 'youtube' && backend !== 'piped' && backend !== 'radio') {
+  if (backend !== 'audius' && backend !== 'youtube' && backend !== 'radio') {
     throw new Error(`unknown track id ${id}`)
   }
   return [backend, id.slice(i + 1)]
@@ -169,45 +166,6 @@ async function youtubeTrack(videoId: string): Promise<Track> {
     artworkUrl: ytThumbnail(videoId),
   }
 }
-
-/* -------------------------------------------------------------- piped --- */
-
-interface PipedStream {
-  title: string
-  uploader: string
-  thumbnailUrl: string
-  duration: number
-  audioStreams: { url: string; bitrate: number }[]
-}
-
-function fromPipedStream(videoId: string, s: PipedStream): Track {
-  return {
-    id: withId('piped', videoId),
-    title: s.title,
-    artist: s.uploader,
-    durationSec: s.duration,
-    artworkUrl: s.thumbnailUrl,
-  }
-}
-
-/** shortcut: no memory of which instances were down, so a dead instance is retried on
- * every call; upgrade to a short-lived health cache if the pool grows past a couple
- * of entries or a dead instance's timeout starts costing real latency. */
-async function pipedFetch<T>(path: string): Promise<T> {
-  let lastError: unknown
-  for (const base of PIPED_INSTANCES) {
-    try {
-      const res = await fetch(`${base}${path}`)
-      if (!res.ok) throw new Error(`piped ${res.status}`)
-      return (await res.json()) as T
-    } catch (e) {
-      lastError = e
-    }
-  }
-  throw lastError instanceof Error ? lastError : new Error('all piped instances failed')
-}
-
-const pipedStream = (videoId: string): Promise<PipedStream> => pipedFetch(`/streams/${videoId}`)
 
 /* -------------------------------------------------------------- radio --- */
 
@@ -394,8 +352,7 @@ async function resolveTrack(id: string): Promise<Track> {
     return fromAudius(data)
   }
   if (backend === 'youtube') return youtubeTrack(raw)
-  if (backend === 'radio') return fromRadioStation(await radioLookup(raw))
-  return fromPipedStream(raw, await pipedStream(raw))
+  return fromRadioStation(await radioLookup(raw))
 }
 
 export const apiSource: MusicSource = {
@@ -423,10 +380,7 @@ export const apiSource: MusicSource = {
     // our own route, never a googlevideo URL: those are pinned to the IP that
     // resolved them, so the bytes come back through the extractor and the function
     if (backend === 'youtube') return `${YT_AUDIO_PATH}?v=${raw}`
-    if (backend === 'radio') return (await radioLookup(raw)).url_resolved
-    const best = [...(await pipedStream(raw)).audioStreams].sort((a, b) => b.bitrate - a.bitrate)[0]
-    if (!best) throw new Error(`no audio stream for ${id}`)
-    return best.url
+    return (await radioLookup(raw)).url_resolved
   },
 
   async getArtworkUrl(id, size) {
@@ -436,8 +390,7 @@ export const apiSource: MusicSource = {
       return (size <= 150 ? data.artwork?.['150x150'] : data.artwork?.['480x480']) ?? null
     }
     if (backend === 'youtube') return ytThumbnail(raw)
-    if (backend === 'radio') return (await radioLookup(raw)).favicon || null
-    return (await pipedStream(raw)).thumbnailUrl ?? null
+    return (await radioLookup(raw)).favicon || null
   },
 
   async getLyrics(id) {

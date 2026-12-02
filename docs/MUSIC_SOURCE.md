@@ -75,21 +75,31 @@ set `LYRICA_URL` to that address, and `.dev.vars.example` has the local entry.
 is not: one probe returned `302` then `401`, another returned a `302` carrying
 **no** ACAO header at all. Fine for metadata, unusable as a download source.
 
-### YouTube — works, no box to run
+### YouTube — works, the box is a spare phone
 
-Previously served by `extractor/`, a yt-dlp container you had to deploy and
-keep fighting YouTube's bot-check from (SABR, PO tokens, IP reputation — see
-git history on this file and on `extractor/` for that whole fight). Replaced
-on 2026-11-25 by resolving through public Piped instances (docs.piped.video)
-instead — no box to run, no bot-check to fight. No server-side cache: for
-personal use, a track you care about replaying is what the app's own offline
-download feature is for, so the only reliability lever here is retrying
-across instances rather than storing results. `extractor/` is kept in the
-repo as a reference/self-host fallback but is not deployed anywhere.
+`extractor/` is a yt-dlp container — the real fight here has always been
+YouTube's bot-check (SABR, PO tokens, IP reputation), not the code. Tried,
+in order: Cloud Run (datacenter IP, heavily flagged, plus its gVisor sandbox
+blocks the WireGuard trick that tries to fake a better one); public Piped
+instances (docs.piped.video — works, no box to run, but volunteer-run
+instances get bot-flagged unpredictably too — reproduced a live failure on
+`GJNdR_MKuDM` where an otherwise-healthy instance got YouTube's own "sign in
+to confirm you're not a bot"). Landed on 2026-11-26: run `extractor/` on a
+spare Android phone via Termux (`extractor/termux/README.md`), on home WiFi.
+A phone's **residential ISP IP** is the one kind of IP YouTube actually
+trusts — the thing Cloud Run's VPN workaround was trying to fake, for free,
+with no VPN needed at all. The VPN/wireproxy code has been removed from
+`server.py` entirely; the genuine fixes earned along the way stayed (bgutil
+POT provider, the SABR-patched yt-dlp fork, protobug, cookie support, the
+`http_headers` forwarding fix, excluding `sabr`-protocol formats from the
+selector).
 
-Measured on 2026-11-22, end to end against the (now retired) live extractor —
-the facts below about IP-pinning and throttling still hold regardless of
-whose infrastructure resolves the bytes first.
+No server-side cache: for personal use, a track you care about replaying is
+what the app's own offline download feature is for.
+
+Measured on 2026-11-22, end to end against a live extractor — the facts
+below about IP-pinning and throttling hold regardless of whose infrastructure
+resolves the bytes first.
 
 **Titles**: `functions/api/youtube/search.ts` calls Data API v3 `search.list`.
 Needs `YOUTUBE_API_KEY` as a **server-side secret** — never a `VITE_` variable.
@@ -114,13 +124,9 @@ reports its own edge in `wrangler pages dev`, which answered `HK` here.
 `src/ui/home.ts` turns the code into a row title with `Intl.DisplayNames`.
 
 **Audio**: `getStreamUrl('youtube:<id>')` returns `/api/youtube/audio?v=<id>`,
-nothing else. That route rotates through public Piped instances (the
-published list rots constantly — see TeamPiped/Piped#3760 — so it's fetched
-live and edge-cached for 10 minutes, with a couple of confirmed-working
-instances as a last-resort fallback, up to `MAX_ATTEMPTS` instances tried
-before giving up) until one resolves the track, then streams that straight
-through — `Range` included, so seeking stays a cheap partial fetch rather
-than pulling the whole file.
+nothing else. That route proxies to `extractor/` (now running on the phone —
+see `extractor/termux/README.md`), forwarding the client's `Range` header
+untouched and streaming the response straight through.
 
 Three measured facts forced that shape:
 
@@ -162,17 +168,20 @@ itag 140, AAC ~130 kbps, the one format iOS Safari decodes. An unknown origin
 gets `403`, a bad id `400`, and the extractor's token never appears in anything
 the browser receives.
 
-**shortcut:** depends on public Piped instances staying up — their uptime is
-inherently volatile (hobbyist-run, no SLA), which is exactly what the live
-instance list, the hardcoded fallback hosts, and trying up to `MAX_ATTEMPTS`
-of them are there to absorb. If playback starts failing across the board,
-check whether the whole candidate list has gone dark before suspecting
-anything in this repo. No server-side cache means a flaky instance costs a
-failed/retried request rather than corrupting anything stored — upgrade to a
-shared cache (R2 or similar) if this ever needs to serve more than one person.
+**shortcut:** the public Cloudflare quick tunnel fronting the phone has no
+fixed hostname — it changes on every `cloudflared` restart (including every
+phone reboot). `bridge/` (deployed to Vercel) closes this automatically: the
+phone reports each new URL, the bridge updates `EXTRACTOR_URL` on Cloudflare
+Pages and redeploys it. Without the bridge set up, this needs a manual
+update instead — SSH in, `cat ~/extractor-url.log`, update the Pages env var
+— until a domain is added for a named tunnel (see `extractor/termux/
+README.md`'s "Upgrading" section), which removes the need for either.
 
-**Running it.** Nothing to run, nothing to deploy. No token, no box, no IP to
-worry about getting blocked.
+**Running it.** See `extractor/termux/README.md` — install Termux +
+Termux:Boot + Termux:API from F-Droid on a spare phone, run `setup.sh` once,
+reboot to confirm it starts itself. `GET /health` on the extractor (proxied
+same-origin at `/api/youtube/health`) reports uptime and whether the bgutil
+POT server is up — shown in the app at Settings > Server health.
 
 **What this is.** Downloading YouTube content is against YouTube's Terms of
 Service, and whether a given track is yours to keep offline is a copyright
@@ -195,24 +204,25 @@ open exactly, which for `dev:pages` is `http://localhost:8788`.
 | yt-dlp, Spotui `innertube` | native/server-side extractors. Cannot run in a browser. |
 | Spotube | Kotlin Multiplatform app (`composeApp`/`iosApp`), no network service to call. Its resolvers are **JavaScript** plugins in a Zipline sandbox — readable as reference, but a sandbox is not subject to CORS and a browser is, so the logic does not transfer. |
 | Cobalt | public API retired Nov 2024, self-host only. |
-| Invidious | same idea as Piped but instances were all down or serving HTML error pages when checked; not revisited since Piped started working. |
+| Piped | server-side rotation through public instances (docs.piped.video) genuinely worked, briefly — replaced because volunteer-run instances get YouTube-bot-flagged unpredictably too (reproduced live on `GJNdR_MKuDM`), same failure mode as every datacenter IP, just on someone else's box instead of ours. |
+| Invidious | same idea as Piped, instances were all down or serving HTML error pages when checked. |
 | go-music-api | self-host only, wants real streaming-account cookies. |
 | Jamendo, Deezer | no CORS. |
 | Free Music Archive | API shut down. |
 
 ## If mainstream catalog is required
 
-This was the open question, and `functions/api/youtube/audio.ts` is the
-answer: a **CORS reflector on your own origin** backed by public Piped
-instances, because a reflector alone has nothing left to reflect. It carries
-YouTube-ToS risk on a public URL — an explicit choice, not a free lunch.
+This was the open question, and `functions/api/youtube/audio.ts` plus
+`extractor/` are the answer: a **CORS reflector on your own origin**, with a
+real extractor behind it, because a reflector alone has nothing left to
+reflect. It carries YouTube-ToS risk on a public URL — an explicit choice,
+not a free lunch.
 
 ## Fallback order
 
 1. Your own backend, if there is one — takes priority over everything.
-2. Audius and YouTube together, interleaved in one list. YouTube rows always
-   appear; whether they play depends on some Piped instance resolving the
-   track on that request.
+2. Audius and YouTube together, interleaved in one list. YouTube rows need
+   the phone's extractor to be up; without it they appear but will not play.
 3. Whatever is already downloaded — offline, that is the whole library.
 4. `mockSource` — always available, no network at all.
 

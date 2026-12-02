@@ -1,4 +1,4 @@
-import hmac, os, re, socket, subprocess, threading, time, urllib.error, urllib.request, sys
+import hmac, json, os, re, socket, subprocess, threading, time, urllib.error, urllib.parse, urllib.request, sys
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 # --- Configuration ---
@@ -8,16 +8,8 @@ VIDEO_ID_RE = re.compile(r"^[\w-]{11}$")
 RANGE_HEADER = re.compile(r"^bytes=(\d+)-(\d*)$")
 
 POT_SERVER_PORT = 4416
-VPN_DIR = "/tmp/vpn"
-VPN_CONFIG_PATH = os.environ.get("VPN_CONFIG_PATH", "/etc/vpn/wg.conf")  # a real WireGuard config, mounted read-only
-VPN_PROXY_PORT = 1080
-VPN_PROXY = f"http://127.0.0.1:{VPN_PROXY_PORT}"  # wireproxy's [http] section — no PySocks dependency needed
 
 os.environ["YT_DLP_POT_PROVIDER_URL"] = f"http://127.0.0.1:{POT_SERVER_PORT}"
-# shortcut: insurance against a future env-var-based proxy (ALL_PROXY etc.)
-# hijacking the local bgutil/VPN calls themselves — not currently in play
-# since proxying here goes through the explicit YDL_OPTS "proxy" key, not env vars.
-os.environ.setdefault("NO_PROXY", "127.0.0.1,localhost")
 
 COOKIES_FILE = os.environ.get("YOUTUBE_COOKIES_FILE", "")
 
@@ -34,7 +26,7 @@ CHUNK_BYTES = 1 << 20
 _cache: dict[str, dict[str, object]] = {}
 _lock = threading.Lock()
 _request_semaphore = threading.Semaphore(5)
-_opener = urllib.request.urlopen  # replaced with a VPN-proxied opener in __main__, if it comes up
+START_TIME = time.time()
 
 EXPIRY_MARGIN_SEC = 300
 
@@ -54,6 +46,13 @@ def parse_range(header: str | None, total: int) -> tuple[int, int, bool]:
 
 def chunks(start: int, end: int, size: int = CHUNK_BYTES) -> list[tuple[int, int]]:
     return [(at, min(at + size - 1, end)) for at in range(start, end + 1, size)]
+
+def bgutil_is_up() -> bool:
+    try:
+        with socket.create_connection(("127.0.0.1", POT_SERVER_PORT), timeout=0.5):
+            return True
+    except OSError:
+        return False
 
 def resolve(video_id: str) -> tuple[str, dict[str, str]]:
     """Resolves the video URL using client rotation and POT solver.
@@ -80,7 +79,6 @@ def resolve(video_id: str) -> tuple[str, dict[str, str]]:
         "no_warnings": True,
         "noplaylist": True,
         "cachedir": False,
-        "proxy": VPN_PROXY,  # set to None in __main__ if the VPN never comes up, so this isn't a dead reference
         "extractor_args": {
             "youtubepot-bgutilhttp": {"base_url": [f"http://127.0.0.1:{POT_SERVER_PORT}"]},
             "youtube": {"player_skip": ["webpage"]},
@@ -88,7 +86,7 @@ def resolve(video_id: str) -> tuple[str, dict[str, str]]:
         "js_runtimes": {"node": {}},  # dict of {runtime: config}, not a bare list
         "remote_components": ["ejs:github"],
     }
-    
+
     if COOKIES_FILE:
         base_opts["cookiefile"] = COOKIES_FILE
 
@@ -96,12 +94,12 @@ def resolve(video_id: str) -> tuple[str, dict[str, str]]:
     for client_chain in CLIENT_CHAINS:
         opts = base_opts.copy()
         opts["extractor_args"]["youtube"]["player_client"] = client_chain
-        
+
         try:
             with _request_semaphore:
                 with YoutubeDL(opts) as ydl:
                     info = ydl.extract_info(f"https://www.youtube.com/watch?v={video_id}", download=False)
-            
+
             url = info.get("url")
             if url:
                 headers = info.get("http_headers") or {}
@@ -132,40 +130,11 @@ def wait_for_pot_server(timeout: float = 10.0) -> None:
     sleep races its ~1-2s Node.js startup on a cold instance."""
     deadline = time.time() + timeout
     while time.time() < deadline:
-        try:
-            with socket.create_connection(("127.0.0.1", POT_SERVER_PORT), timeout=0.5):
-                return
-        except OSError:
-            time.sleep(0.2)
+        if bgutil_is_up():
+            return
+        time.sleep(0.2)
     print("WARNING: bgutil POT server did not come up in time; resolves may 403", file=sys.stderr)
 
-
-def setup_vpn() -> bool:
-    """Starts wireproxy as a local HTTP proxy over a real WireGuard config
-    (ProtonVPN or any other provider's) mounted read-only at VPN_CONFIG_PATH.
-    Returns False (continuing un-proxied) if no config is mounted or anything
-    here fails — an unreachable proxy should degrade, not crash the extractor."""
-    if not os.path.exists(VPN_CONFIG_PATH):
-        print(f"No VPN config at {VPN_CONFIG_PATH}; continuing un-proxied", file=sys.stderr)
-        return False
-    try:
-        os.makedirs(VPN_DIR, exist_ok=True)
-        profile = os.path.join(VPN_DIR, "wg.conf")
-        with open(VPN_CONFIG_PATH) as src, open(profile, "w") as dst:
-            dst.write(src.read())
-            dst.write(f"\n[http]\nBindAddress = 127.0.0.1:{VPN_PROXY_PORT}\n")
-        subprocess.Popen(["wireproxy", "-c", profile])
-        deadline = time.time() + 15.0
-        while time.time() < deadline:
-            try:
-                with socket.create_connection(("127.0.0.1", VPN_PROXY_PORT), timeout=0.5):
-                    return True
-            except OSError:
-                time.sleep(0.3)
-        print("WARNING: VPN proxy did not come up in time; continuing un-proxied", file=sys.stderr)
-    except Exception as error:
-        print(f"WARNING: VPN setup failed ({error}); continuing un-proxied", file=sys.stderr)
-    return False
 
 class ExtractorHandler(BaseHTTPRequestHandler):
     def log_message(self, format, *args):
@@ -183,21 +152,39 @@ class ExtractorHandler(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(body)
 
+    def _health(self) -> None:
+        body = json.dumps({
+            "status": "ok",
+            "uptime_s": round(time.time() - START_TIME, 1),
+            "bgutil": "up" if bgutil_is_up() else "down",
+        }).encode()
+        self.send_response(200)
+        self.send_header("Content-Type", "application/json")
+        self.send_header("Content-Length", str(len(body)))
+        self.send_header("Access-Control-Allow-Origin", "*")
+        self.end_headers()
+        self.wfile.write(body)
+
     def do_GET(self):
-        # Parse URL: /audio?v=ID or /audio/ID
         parsed = urllib.parse.urlparse(self.path)
+
+        if parsed.path == "/health":
+            self._health()
+            return
+
+        # Parse URL: /audio?v=ID or /audio/ID
         path_parts = parsed.path.strip("/").split("/")
         query_params = urllib.parse.parse_qs(parsed.query)
-        
+
         video_id = None
-        
+
         # Check path segments first
         if len(path_parts) == 2 and path_parts[0] == "audio":
             video_id = path_parts[1]
         # Check query string
         elif "v" in query_params:
             video_id = query_params["v"][0]
-            
+
         if not video_id or not VIDEO_ID_RE.match(video_id):
             self._fail(400, "Invalid Video ID")
             return
@@ -216,33 +203,32 @@ class ExtractorHandler(BaseHTTPRequestHandler):
             self._fail(500, f"Extraction failed: {e}")
             return
 
-        # Streamed through _opener, the same path (proxied or not) that resolved
-        # the URL — googlevideo pins the URL to whichever IP requested it, and to
-        # the User-Agent/headers it was issued with.
+        # googlevideo pins the URL to whichever IP requested it, and to the
+        # User-Agent/headers it was issued with.
         req = urllib.request.Request(url, headers=media_headers)
         range_header = self.headers.get("Range")
         if range_header:
             req.add_header("Range", range_header)
 
         try:
-            with _opener(req, timeout=30) as response:
+            with urllib.request.urlopen(req, timeout=30) as response:
                 status = response.status
                 headers = dict(response.headers)
-                
+
                 self.send_response(status)
                 for header, value in headers.items():
                     if header.lower() not in ("transfer-encoding", "content-encoding"):
                         self.send_header(header, value)
-                
+
                 self.end_headers()
-                
+
                 content_length = int(headers.get("Content-Length", 0))
                 if content_length:
                     start, end, _ = parse_range(range_header, content_length)
                     for s, e in chunks(start, end):
                         chunk_req = urllib.request.Request(url, headers=media_headers)
                         chunk_req.add_header("Range", f"bytes={s}-{e}")
-                        with _opener(chunk_req, timeout=30) as chunk_response:
+                        with urllib.request.urlopen(chunk_req, timeout=30) as chunk_response:
                             while True:
                                 chunk = chunk_response.read(8192)
                                 if not chunk:
@@ -263,11 +249,6 @@ if __name__ == "__main__":
 
     start_bgutil()
     wait_for_pot_server()
-
-    if setup_vpn():
-        _opener = urllib.request.build_opener(urllib.request.ProxyHandler({"http": VPN_PROXY, "https": VPN_PROXY})).open
-    else:
-        VPN_PROXY = None  # stop resolve() from handing yt-dlp a dead proxy reference
 
     server = ThreadingHTTPServer(("0.0.0.0", PORT), ExtractorHandler)
     print(f"Server running on port {PORT}")

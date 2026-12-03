@@ -9,12 +9,15 @@ termux-wake-lock   # stop Android's doze/battery-saver from suspending the CPU
 
 sshd               # headless management: ssh in to check logs / the tunnel URL
 
-# cloudflared is a Go binary; Go's own built-in DNS resolver tries a raw UDP
-# query to a local nameserver on :53, which doesn't exist on Android (it
-# resolves DNS a different way entirely) — fails with "connection refused"
-# on an address that looks fine otherwise. Forcing cgo makes it use the same
-# system resolution path git/curl/pip already use successfully.
-export GODEBUG=netdns=cgo
+# cloudflared is a Go binary, and Go's resolver insists on reading the
+# absolute path /etc/resolv.conf — which on Android isn't Termux's own
+# $PREFIX/etc/resolv.conf, it's the real system path, unreadable the normal
+# way, so Go falls back to querying a nonexistent local nameserver at
+# [::1]:53. termux-chroot (below, wrapping the cloudflared call itself) is
+# what actually fixes this: it remaps the filesystem so /etc/resolv.conf
+# resolves to Termux's own copy, which setup.sh/you have pointed at a real
+# public nameserver. (GODEBUG=netdns=cgo does NOT fix this — the official
+# release binary has no cgo resolver compiled in, confirmed not to help.)
 
 export EXTRACTOR_TOKEN="__EXTRACTOR_TOKEN__"
 export PORT=8080
@@ -51,7 +54,7 @@ cd ~/extractor
 # that, log it (timestamped, readable over SSH), and report it to the bridge.
 (
   while true; do
-    cloudflared tunnel --url http://localhost:8080 2>&1 | while read -r line; do
+    termux-chroot cloudflared tunnel --url http://localhost:8080 2>&1 | while read -r line; do
       echo "$line" >> ~/cloudflared.log
       if [[ "$line" == *trycloudflare.com* ]]; then
         # Requires a hyphen in the subdomain — the real assigned hostname is

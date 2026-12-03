@@ -34,6 +34,11 @@ curl -fsSL -o "$PREFIX/bin/cloudflared" \
   "https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-linux-$CF_ARCH"
 chmod +x "$PREFIX/bin/cloudflared"
 
+# cloudflared (a Go binary) insists on reading /etc/resolv.conf, which isn't
+# this file on Android — boot.sh runs it under termux-chroot so that path
+# maps here instead, which only works if there's something real in it.
+printf 'nameserver 1.1.1.1\nnameserver 8.8.8.8\n' > "$PREFIX/etc/resolv.conf"
+
 echo "== Setting up the bgutil POT server =="
 mkdir -p ~/extractor
 # Safe to re-run: a previous attempt may have gotten this far before failing

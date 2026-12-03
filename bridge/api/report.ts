@@ -1,8 +1,7 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node'
-import { Redis } from '@upstash/redis'
+import type { Redis } from '@upstash/redis'
+import { getRedis } from '../lib/redis'
 import { updateExtractorUrl } from '../lib/cloudflare'
-
-const redis = Redis.fromEnv()
 
 interface ExtractorHealth {
   status?: string
@@ -37,6 +36,13 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   }
   const url = body.url
   const health = (body.health ?? null) as ExtractorHealth | null
+
+  let redis: Redis
+  try {
+    redis = getRedis()
+  } catch (e) {
+    return res.status(500).json({ error: `storage not configured: ${String(e)}` })
+  }
 
   const previous = await redis.get<State>(STATE_KEY)
   const urlChanged = !previous || previous.url !== url

@@ -1,7 +1,6 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node'
-import { Redis } from '@upstash/redis'
-
-const redis = Redis.fromEnv()
+import type { Redis } from '@upstash/redis'
+import { getRedis } from '../lib/redis'
 
 interface ExtractorHealth {
   status?: string
@@ -25,6 +24,13 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
   if (req.headers['x-bridge-secret'] !== process.env.BRIDGE_SECRET) {
     return res.status(403).json({ error: 'forbidden' })
+  }
+
+  let redis: Redis
+  try {
+    redis = getRedis()
+  } catch (e) {
+    return res.status(500).json({ error: `storage not configured: ${String(e)}` })
   }
 
   const state = await redis.get<State>('extractor:state')

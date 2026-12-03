@@ -30,16 +30,25 @@ proof-of-origin tokens to fake. No VPN needed here; the real thing is free.
    cd spothub
    bash extractor/termux/setup.sh
    ```
-2. Follow the printed next steps exactly — in particular:
-   - **Battery**: Android Settings > Apps > Termux > Battery > **Unrestricted**.
-     Skipping this is the #1 reason a "headless always-on server" silently
-     stops responding after a few hours — Android just kills the background
-     process to save power.
+2. **Open the Termux:Boot app once.** Just launch it, see its one screen, done
+   — but skip this and Android never registers its boot listener at all, so
+   `~/.termux/boot/start-extractor.sh` silently never runs on reboot no
+   matter how correct the script itself is. This is separate from installing
+   the app and easy to miss since nothing prompts for it.
+3. Follow setup.sh's printed next steps exactly — in particular:
+   - **Battery**: Android Settings > Apps > Termux > Battery > **Unrestricted**
+     — **and the same for Termux:Boot**, since Android treats it as its own
+     app. Skipping either is the #1 reason a "headless always-on server"
+     silently stops responding after a few hours — Android just kills the
+     background process to save power.
    - **Autostart permission**: some Android skins (MIUI, OneUI, etc.) have a
      separate "allow autostart" toggle per app beyond the standard battery
      setting — check Settings > Apps > Termux (and Termux:Boot) for it if the
      boot script doesn't run after a reboot.
-3. Reboot the phone once. This is the real test: unplug/replug or
+4. Before rebooting, you can test the script itself without waiting on a
+   reboot: `bash ~/.termux/boot/start-extractor.sh` runs exactly what Boot
+   would run, in your current session.
+5. Reboot the phone once. This is the real test: unplug/replug or
    Settings > System > Reboot, then wait ~30s and confirm via SSH (see below)
    that the server and tunnel came up on their own, with no app opened.
 

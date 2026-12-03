@@ -20,6 +20,7 @@ export EXTRACTOR_TOKEN="__EXTRACTOR_TOKEN__"
 export PORT=8080
 
 BRIDGE_URL="__BRIDGE_URL__"
+BRIDGE_URL="${BRIDGE_URL%/}"  # tolerate a trailing slash so "/api/report" below never doubles up
 BRIDGE_SECRET="__BRIDGE_SECRET__"
 
 # Reports to the Vercel bridge (bridge/README.md), if one is configured —

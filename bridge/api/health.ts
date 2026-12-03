@@ -26,14 +26,13 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     return res.status(403).json({ error: 'forbidden' })
   }
 
-  let redis: Redis
+  let state: State | null
   try {
-    redis = getRedis()
+    const redis: Redis = getRedis()
+    state = await redis.get<State>('extractor:state')
   } catch (e) {
-    return res.status(500).json({ error: `storage not configured: ${String(e)}` })
+    return res.status(500).json({ error: `storage failed: ${String(e)}` })
   }
-
-  const state = await redis.get<State>('extractor:state')
   if (!state) return res.status(404).json({ status: 'unknown' })
 
   res.setHeader('Cache-Control', 'no-store')

@@ -37,18 +37,21 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   const url = body.url
   const health = (body.health ?? null) as ExtractorHealth | null
 
+  // Everything past this point can throw for reasons outside our control
+  // (Upstash unreachable, a malformed token, etc.) — caught here so a
+  // misconfiguration surfaces as a readable JSON error instead of Vercel's
+  // generic FUNCTION_INVOCATION_FAILED with no detail at all.
   let redis: Redis
+  let previous: State | null
   try {
     redis = getRedis()
+    previous = await redis.get<State>(STATE_KEY)
+    await redis.set<State>(STATE_KEY, { url, health, reportedAt: Date.now() })
   } catch (e) {
-    return res.status(500).json({ error: `storage not configured: ${String(e)}` })
+    return res.status(500).json({ error: `storage failed: ${String(e)}` })
   }
 
-  const previous = await redis.get<State>(STATE_KEY)
   const urlChanged = !previous || previous.url !== url
-
-  await redis.set<State>(STATE_KEY, { url, health, reportedAt: Date.now() })
-
   if (!urlChanged) return res.status(200).json({ ok: true, urlChanged: false })
 
   try {

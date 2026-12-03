@@ -1,6 +1,6 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node'
 import type { Redis } from '@upstash/redis'
-import { getRedis } from '../lib/redis'
+import { getRedis } from '../lib/redis.js'
 
 interface ExtractorHealth {
   status?: string

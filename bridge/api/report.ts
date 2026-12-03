@@ -1,7 +1,7 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node'
 import type { Redis } from '@upstash/redis'
-import { getRedis } from '../lib/redis'
-import { updateExtractorUrl } from '../lib/cloudflare'
+import { getRedis } from '../lib/redis.js'
+import { updateExtractorUrl } from '../lib/cloudflare.js'
 
 interface ExtractorHealth {
   status?: string

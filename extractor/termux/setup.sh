@@ -53,14 +53,31 @@ cp "$HERE/../server.py" ~/extractor/server.py
 sed -i "s#/opt/bgutil/server/build/main.js#$HOME/extractor/bgutil/server/build/main.js#" ~/extractor/server.py
 
 echo "== Installing the boot script =="
-TOKEN=$(head -c32 /dev/urandom | od -An -tx1 | tr -d ' \n')
-BRIDGE_SECRET=$(head -c32 /dev/urandom | od -An -tx1 | tr -d ' \n')
+INSTALLED=~/.termux/boot/start-extractor.sh
+# Re-running this script (e.g. to pick up a boot.sh fix) must not rotate
+# these — they're already pasted into Cloudflare Pages and/or Vercel, and
+# regenerating them here would silently break that without touching those
+# dashboards. Reuse what's already installed; only a brand-new install
+# actually needs fresh values.
+if [ -f "$INSTALLED" ]; then
+  TOKEN=$(sed -n 's/^export EXTRACTOR_TOKEN="\(.*\)"$/\1/p' "$INSTALLED")
+  BRIDGE_SECRET=$(sed -n 's/^BRIDGE_SECRET="\(.*\)"$/\1/p' "$INSTALLED")
+  EXISTING_BRIDGE_URL=$(sed -n 's/^BRIDGE_URL="\(.*\)"$/\1/p' "$INSTALLED")
+fi
+if [ -n "$TOKEN" ] && [ -n "$BRIDGE_SECRET" ]; then
+  REUSED_NOTE="unchanged from the last run — nothing to re-paste into any dashboard"
+else
+  TOKEN=${TOKEN:-$(head -c32 /dev/urandom | od -An -tx1 | tr -d ' \n')}
+  BRIDGE_SECRET=${BRIDGE_SECRET:-$(head -c32 /dev/urandom | od -An -tx1 | tr -d ' \n')}
+  REUSED_NOTE="new — save them"
+fi
 
 echo
 echo "Optional: if you've already deployed bridge/ to Vercel (see bridge/README.md),"
 echo "paste its URL to enable automatic EXTRACTOR_URL updates and a server-health"
 echo "dashboard. Leave blank to skip for now — you can re-run this script later."
-read -rp "Bridge URL (e.g. https://your-project.vercel.app), or blank: " BRIDGE_URL
+read -rp "Bridge URL (e.g. https://your-project.vercel.app)${EXISTING_BRIDGE_URL:+ [$EXISTING_BRIDGE_URL]}: " BRIDGE_URL
+BRIDGE_URL="${BRIDGE_URL:-$EXISTING_BRIDGE_URL}"
 
 mkdir -p ~/.termux/boot
 sed -e "s#__EXTRACTOR_TOKEN__#$TOKEN#" \
@@ -72,7 +89,7 @@ chmod +x ~/.termux/boot/start-extractor.sh
 cat <<EOF
 
 ================================================================
-Setup done. Save these — they will not be shown again:
+Setup done. These are $REUSED_NOTE:
 
   EXTRACTOR_TOKEN   $TOKEN
   BRIDGE_SECRET     $BRIDGE_SECRET

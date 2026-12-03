@@ -26,6 +26,12 @@ CHUNK_BYTES = 1 << 20
 _cache: dict[str, dict[str, object]] = {}
 _lock = threading.Lock()
 _request_semaphore = threading.Semaphore(5)
+# YouTube rotates login cookies on every use and yt-dlp writes the rotation
+# back to COOKIES_FILE so the session stays alive — but concurrent resolves
+# (up to 5, via _request_semaphore) each open that same file independently,
+# and two overlapping read-rotate-write cycles silently clobber each other's
+# rotation, killing the session in days instead of indefinitely.
+_cookie_lock = threading.Lock()
 START_TIME = time.time()
 
 EXPIRY_MARGIN_SEC = 300
@@ -96,7 +102,7 @@ def resolve(video_id: str) -> tuple[str, dict[str, str]]:
         opts["extractor_args"]["youtube"]["player_client"] = client_chain
 
         try:
-            with _request_semaphore:
+            with _request_semaphore, _cookie_lock:
                 with YoutubeDL(opts) as ydl:
                     info = ydl.extract_info(f"https://www.youtube.com/watch?v={video_id}", download=False)
 

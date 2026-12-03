@@ -2,6 +2,7 @@
   "name": "musu-extractor-bridge",
   "private": true,
   "version": "1.0.0",
+  "type": "module",
   "devDependencies": {
     "@vercel/node": "^3.2.29",
     "typescript": "^5.9.3"

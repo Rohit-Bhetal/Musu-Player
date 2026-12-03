@@ -49,7 +49,7 @@ mkdir -p ~/extractor
 echo "== Installing Python dependencies =="
 pip install --no-cache-dir bgutil-ytdlp-pot-provider protobug
 pip install --no-cache-dir --force-reinstall --no-deps \
-  "yt-dlp @ git+https://github.com/coletdjnz/yt-dlp-dev.git@b7685f01f1c9b61c9b1293bf86ac4400d3748f0f"
+  "yt-dlp @ git+https://github.com/coletdjnz/yt-dlp-dev.git@e08d6d84b9ffcf823452464dee375b0d1431332a"
 
 echo "== Installing server.py =="
 cp "$HERE/../server.py" ~/extractor/server.py

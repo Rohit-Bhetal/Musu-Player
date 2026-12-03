@@ -12,7 +12,7 @@ FROM python:3.12-slim
 RUN apt-get update && apt-get install -y --no-install-recommends git curl ca-certificates \
     && pip install --no-cache-dir bgutil-ytdlp-pot-provider \
     && pip install --no-cache-dir --force-reinstall --no-deps \
-         "yt-dlp @ git+https://github.com/coletdjnz/yt-dlp-dev.git@b7685f01f1c9b61c9b1293bf86ac4400d3748f0f" \
+         "yt-dlp @ git+https://github.com/coletdjnz/yt-dlp-dev.git@e08d6d84b9ffcf823452464dee375b0d1431332a" \
     && pip install --no-cache-dir protobug
 
 # bgutil's companion token server mints the proof-of-origin token cloud hosts

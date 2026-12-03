@@ -105,11 +105,33 @@ in `~/.termux/boot/start-extractor.sh` to use it — the hostname then never
 changes again, and `EXTRACTOR_URL` only ever needs to be set once, by hand,
 forever.
 
-## Cookies (optional)
+## Cookies
 
 `server.py` already supports `YOUTUBE_COOKIES_FILE` — export a real YouTube
-account's cookies (e.g. via a browser extension) to a file on the phone,
-`export YOUTUBE_COOKIES_FILE=~/extractor/cookies.txt` in `boot.sh` before the
-server starts. Not required (the residential IP alone already fixed most of
-the bot-check failures a datacenter IP was getting), but worth trying if a
-specific track still won't resolve.
+account's cookies to a file on the phone and set
+`export YOUTUBE_COOKIES_FILE="$HOME/extractor/cookies.txt"` in `boot.sh`
+(right under the `EXTRACTOR_TOKEN` export) before the server starts.
+
+**Required as of 2026-12-03**, not optional — the residential IP fixed the
+datacenter-IP bot-checks, but every client in `CLIENT_CHAINS` (`web`,
+`android_vr`, `tv_downgraded`, `web_creator`, `mweb`) started failing with
+`Sign in to confirm you're not a bot` / `Please sign in`, even with bgutil
+successfully minting PO tokens — confirmed live in `~/extractor.log` against
+multiple videos. That's YouTube asking for a real authenticated session, a
+different axis than IP reputation or PO tokens, and cookies are the only
+thing in this pipeline that answers it.
+
+Use a **secondary/throwaway Google account**, not your main one — an account
+whose cookies are replayed by an automated scraper is the one YouTube might
+restrict, and your main account's history/recommendations are worth keeping
+clean of this traffic anyway. Log that account into youtube.com in a desktop
+browser, export cookies with a browser extension (e.g. "Get cookies.txt
+LOCALLY") in Netscape format, then get the file onto the phone:
+
+```
+scp -P 8022 cookies.txt u0_aXX@<phone-lan-ip>:~/extractor/cookies.txt
+```
+
+(swap in your real Termux username/IP — `whoami` / `ip addr` on the phone).
+Edit `~/.termux/boot/start-extractor.sh` to add the `YOUTUBE_COOKIES_FILE`
+export above, then reboot the phone once to pick it up.

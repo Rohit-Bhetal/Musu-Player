@@ -15,9 +15,16 @@ sshd               # headless management: ssh in to check logs / the tunnel URL
 # way, so Go falls back to querying a nonexistent local nameserver at
 # [::1]:53. termux-chroot (below, wrapping the cloudflared call itself) is
 # what actually fixes this: it remaps the filesystem so /etc/resolv.conf
-# resolves to Termux's own copy, which setup.sh/you have pointed at a real
-# public nameserver. (GODEBUG=netdns=cgo does NOT fix this — the official
-# release binary has no cgo resolver compiled in, confirmed not to help.)
+# resolves to Termux's own copy, which setup.sh points at a real public
+# nameserver. (GODEBUG=netdns=cgo does NOT fix this — the official release
+# binary has no cgo resolver compiled in, confirmed not to help.)
+#
+# Fixing DNS this way exposes a second, same-shaped problem: Go's TLS
+# verification also insists on standard CA-bundle paths that don't carry
+# over into the chroot, so cloudflared can resolve api.trycloudflare.com
+# fine but then fails with "x509: certificate signed by unknown authority".
+# SSL_CERT_FILE below (Termux's own CA bundle, from the ca-certificates
+# package) is the documented fix for that half.
 
 export EXTRACTOR_TOKEN="__EXTRACTOR_TOKEN__"
 export PORT=8080
@@ -54,7 +61,7 @@ cd ~/extractor
 # that, log it (timestamped, readable over SSH), and report it to the bridge.
 (
   while true; do
-    termux-chroot cloudflared tunnel --url http://localhost:8080 2>&1 | while read -r line; do
+    termux-chroot SSL_CERT_FILE="$PREFIX/etc/tls/cert.pem" cloudflared tunnel --url http://localhost:8080 2>&1 | while read -r line; do
       echo "$line" >> ~/cloudflared.log
       if [[ "$line" == *trycloudflare.com* ]]; then
         # Requires a hyphen in the subdomain — the real assigned hostname is

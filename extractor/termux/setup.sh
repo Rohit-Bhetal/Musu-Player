@@ -13,7 +13,7 @@ pkg update -y
 # EXECUTABLE ... cannot locate symbol" until the existing packages (libc++
 # included) are actually upgraded to match, not just the package index.
 pkg upgrade -y
-pkg install -y python nodejs git openssh termux-api \
+pkg install -y python nodejs git openssh termux-api ca-certificates \
   pkg-config pango libjpeg-turbo giflib librsvg
 # The last 5 aren't ours — they're what the `canvas` native addon (a
 # dependency of bgutil's server, used for its own fingerprinting) needs to

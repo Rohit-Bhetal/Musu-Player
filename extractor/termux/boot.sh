@@ -9,6 +9,13 @@ termux-wake-lock   # stop Android's doze/battery-saver from suspending the CPU
 
 sshd               # headless management: ssh in to check logs / the tunnel URL
 
+# cloudflared is a Go binary; Go's own built-in DNS resolver tries a raw UDP
+# query to a local nameserver on :53, which doesn't exist on Android (it
+# resolves DNS a different way entirely) — fails with "connection refused"
+# on an address that looks fine otherwise. Forcing cgo makes it use the same
+# system resolution path git/curl/pip already use successfully.
+export GODEBUG=netdns=cgo
+
 export EXTRACTOR_TOKEN="__EXTRACTOR_TOKEN__"
 export PORT=8080
 
@@ -46,7 +53,12 @@ cd ~/extractor
     cloudflared tunnel --url http://localhost:8080 2>&1 | while read -r line; do
       echo "$line" >> ~/cloudflared.log
       if [[ "$line" == *trycloudflare.com* ]]; then
-        url=$(echo "$line" | grep -oE 'https://[a-zA-Z0-9-]+\.trycloudflare\.com')
+        # Requires a hyphen in the subdomain — the real assigned hostname is
+        # always two-or-more hyphenated words (e.g. legislative-aaa-bbb); this
+        # is what excludes cloudflared's own "api.trycloudflare.com" (its
+        # registration endpoint, mentioned in several log lines) from being
+        # mistaken for a real tunnel URL.
+        url=$(echo "$line" | grep -oE 'https://[a-zA-Z0-9]+-[a-zA-Z0-9-]+\.trycloudflare\.com')
         if [ -n "$url" ]; then
           echo "$(date -Iseconds)  $url" >> ~/extractor-url.log
           report_to_bridge "$url"

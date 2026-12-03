@@ -8,6 +8,11 @@ HERE="$(cd "$(dirname "$0")" && pwd)"
 
 echo "== Installing packages =="
 pkg update -y
+# Not just update: a freshly-installed nodejs is built against a newer libc++
+# than whatever's already on the system, which crashes node with "CANNOT LINK
+# EXECUTABLE ... cannot locate symbol" until the existing packages (libc++
+# included) are actually upgraded to match, not just the package index.
+pkg upgrade -y
 pkg install -y python nodejs git openssh termux-api
 
 echo "== Installing cloudflared =="
@@ -26,7 +31,9 @@ chmod +x "$PREFIX/bin/cloudflared"
 
 echo "== Setting up the bgutil POT server =="
 mkdir -p ~/extractor
-git clone --depth 1 https://github.com/Brainicism/bgutil-ytdlp-pot-provider.git ~/extractor/bgutil
+# Safe to re-run: a previous attempt may have gotten this far before failing
+# on something later (e.g. the libc++/node mismatch above).
+[ -d ~/extractor/bgutil ] || git clone --depth 1 https://github.com/Brainicism/bgutil-ytdlp-pot-provider.git ~/extractor/bgutil
 (cd ~/extractor/bgutil/server && npm ci && npx tsc)
 
 echo "== Installing Python dependencies =="

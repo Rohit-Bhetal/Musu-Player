@@ -536,6 +536,15 @@ export class PlayerEngine {
           return
         }
         this.prepared = { trackId: id, resolved }
+        // resolveUrl only builds the proxy path for a YouTube id — no network yet.
+        // Ping it with a 1-byte range so the extractor resolves and caches the
+        // real URL now, ahead of playback, instead of on the listener's own
+        // request. !resolved.revoke excludes an already-downloaded copy (nothing
+        // to warm). Fire-and-forget: a failure here just means the slow path
+        // (the real request, when it comes) pays the cold cost as it does today.
+        if (!resolved.revoke && id.startsWith('youtube:')) {
+          fetch(resolved.url, { headers: { Range: 'bytes=0-0' } }).catch(() => undefined)
+        }
       },
       () => undefined, // the slow path will retry and surface the error
     )

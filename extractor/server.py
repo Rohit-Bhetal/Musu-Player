@@ -1,4 +1,4 @@
-import hmac, json, os, re, socket, subprocess, threading, time, urllib.error, urllib.parse, urllib.request, sys
+import copy, hmac, json, os, re, socket, subprocess, threading, time, urllib.error, urllib.parse, urllib.request, sys
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 # --- Configuration ---
@@ -13,14 +13,19 @@ os.environ["YT_DLP_POT_PROVIDER_URL"] = f"http://127.0.0.1:{POT_SERVER_PORT}"
 
 COOKIES_FILE = os.environ.get("YOUTUBE_COOKIES_FILE", "")
 
-# Client rotation fallback chains
+# Client rotation fallback chains. yt-dlp's player_client extracts from every
+# client in one list in a single call — it is not itself a fallback, the loop
+# in resolve() is. So these are the only genuinely distinct client *sets*;
+# permutations of the same set cost the same and can't change the outcome,
+# only format merge order, so they're not listed separately.
 CLIENT_CHAINS = [
     ["web", "android_vr", "tv_downgraded"],
-    ["tv_downgraded", "web", "android_vr"],
-    ["android_vr", "tv_downgraded", "web"],
     ["web_creator", "tv_downgraded", "android_vr"],
     ["mweb", "tv_downgraded", "web"],
 ]
+# shortcut: entry 1 isn't trimmed to ["web"] alone, even though that's plausible —
+# needs a day of the chain=<i> logging in resolve() below to confirm "web" wins
+# most resolves before cutting the other two clients from it.
 
 CHUNK_BYTES = 1 << 20
 _cache: dict[str, dict[str, object]] = {}
@@ -84,7 +89,7 @@ def resolve(video_id: str) -> tuple[str, dict[str, str]]:
         "quiet": True,
         "no_warnings": True,
         "noplaylist": True,
-        "cachedir": False,
+        "cachedir": os.path.expanduser("~/.cache/yt-dlp"),
         "extractor_args": {
             "youtubepot-bgutilhttp": {"base_url": [f"http://127.0.0.1:{POT_SERVER_PORT}"]},
             "youtube": {"player_skip": ["webpage"]},
@@ -97,12 +102,23 @@ def resolve(video_id: str) -> tuple[str, dict[str, str]]:
         base_opts["cookiefile"] = COOKIES_FILE
 
     last_error = None
-    for client_chain in CLIENT_CHAINS:
-        opts = base_opts.copy()
+    for i, client_chain in enumerate(CLIENT_CHAINS):
+        attempt_start = time.time()
+        # deepcopy, not copy: base_opts["extractor_args"]["youtube"] is a nested
+        # dict a shallow copy would share across iterations — harmless only
+        # because player_client gets overwritten before being read every pass.
+        opts = copy.deepcopy(base_opts)
         opts["extractor_args"]["youtube"]["player_client"] = client_chain
 
         try:
             with _request_semaphore, _cookie_lock:
+                # A request that waited out this lock may be behind one that
+                # already resolved this same video (prefetch-then-skip is the
+                # common case) — use that instead of re-extracting from scratch.
+                with _lock:
+                    hit = _cache.get(video_id)
+                    if hit and hit["expiry"] > time.time():
+                        return hit["url"], hit["headers"]
                 with YoutubeDL(opts) as ydl:
                     info = ydl.extract_info(f"https://www.youtube.com/watch?v={video_id}", download=False)
 
@@ -111,9 +127,11 @@ def resolve(video_id: str) -> tuple[str, dict[str, str]]:
                 headers = info.get("http_headers") or {}
                 with _lock:
                     _cache[video_id] = {"url": url, "headers": headers, "expiry": expiry_of(url)}
+                print(f"chain={i} ok in {time.time() - attempt_start:.1f}s v={video_id}", file=sys.stderr)
                 return url, headers
         except Exception as e:
             last_error = e
+            print(f"chain={i} {client_chain} failed in {time.time() - attempt_start:.1f}s: {e}", file=sys.stderr)
             continue
 
     raise last_error or Exception("All client chains failed")
@@ -231,7 +249,20 @@ class ExtractorHandler(BaseHTTPRequestHandler):
                 content_length = int(headers.get("Content-Length", 0))
                 if content_length:
                     start, end, _ = parse_range(range_header, content_length)
-                    for s, e in chunks(start, end):
+                    chunk_spans = chunks(start, end)
+                    # `response` above was already opened with this exact Range (or
+                    # none), so its first span's bytes are already in flight — serve
+                    # those directly instead of discarding the connection and paying
+                    # a second googlevideo round-trip to re-request the same bytes.
+                    first_s, first_e = chunk_spans[0]
+                    remaining = first_e - first_s + 1
+                    while remaining > 0:
+                        chunk = response.read(min(8192, remaining))
+                        if not chunk:
+                            break
+                        self.wfile.write(chunk)
+                        remaining -= len(chunk)
+                    for s, e in chunk_spans[1:]:
                         chunk_req = urllib.request.Request(url, headers=media_headers)
                         chunk_req.add_header("Range", f"bytes={s}-{e}")
                         with urllib.request.urlopen(chunk_req, timeout=30) as chunk_response:
@@ -254,6 +285,10 @@ if __name__ == "__main__":
         print("WARNING: EXTRACTOR_TOKEN is empty — anyone who finds this host can use it", file=sys.stderr)
 
     start_bgutil()
+    # resolve() imports yt-dlp lazily (so test_server.py can import this module
+    # without yt-dlp installed) — pay that import cost here, in the background,
+    # instead of on the first real request after every boot/restart.
+    threading.Thread(target=lambda: __import__("yt_dlp"), daemon=True).start()
     wait_for_pot_server()
 
     server = ThreadingHTTPServer(("0.0.0.0", PORT), ExtractorHandler)

@@ -1,5 +1,7 @@
 import type { JSX } from 'react'
+import { useEffect, useState } from 'react'
 import type { Track } from '../source/MusicSource'
+import { source } from '../source'
 import { currentUser, signInWithGoogle } from '../sync/auth'
 import { firebaseConfigured } from '../sync/firebase'
 import {
@@ -11,14 +13,15 @@ import {
   removeFriend,
   respondToRequest,
   sendFriendRequest,
+  type Friend,
 } from '../sync/friends'
-import { FriendsListening } from './FriendsListening'
+import { elapsedSec, friendsListening, type Listening } from '../sync/presence'
+import { Artwork } from './Artwork'
 import { share } from './share'
 import { setShareListening, shareListening } from './settings'
 import { useStore } from './store'
+import { toast } from './toast'
 
-/** Their Google photo if they have one, their initial if not — same mark the
- * topbar uses for your own account. */
 function Avatar({ name, photo }: { name: string; photo: string }): JSX.Element {
   return (
     <span className="account-avatar friend-avatar">
@@ -31,20 +34,132 @@ function Avatar({ name, photo }: { name: string; photo: string }): JSX.Element {
   )
 }
 
-function Row({ name, photo, children }: { name: string; photo: string; children?: JSX.Element }): JSX.Element {
+const clock = (sec: number): string => {
+  const whole = Math.max(0, Math.floor(sec))
+  return `${Math.floor(whole / 60)}:${String(whole % 60).padStart(2, '0')}`
+}
+
+/** Album art, the track, and a bar that keeps moving — the profile card from
+ * the Discord pattern. Expanded under the row rather than floating over it:
+ * a popover anchored to a row inside a sheet has nowhere to go on a phone. */
+function Profile({
+  now,
+  onPlay,
+}: {
+  now: Listening
+  onPlay: (queue: Track[], index: number) => void
+}): JSX.Element {
+  const [tick, setTick] = useState(() => Date.now())
+
+  // Only while a card is open, and only once a second — the bar is
+  // interpolated locally; nothing is being fetched here.
+  useEffect(() => {
+    if (!now.playing) return
+    const id = window.setInterval(() => setTick(Date.now()), 1000)
+    return () => window.clearInterval(id)
+  }, [now.playing])
+
+  const elapsed = elapsedSec(now, tick)
+  const pct = now.durationSec > 0 ? Math.min(100, (elapsed / now.durationSec) * 100) : 0
+
   return (
-    <div className="card-row">
-      <span className="friend-name">
-        <Avatar name={name} photo={photo} />
-        {name || 'Someone'}
-      </span>
-      {children}
+    <div className="friend-profile">
+      <Artwork src={now.artworkUrl} size={56} alt="" radius={8} seed={now.uid} />
+
+      <div className="friend-profile-main">
+        <span className="friend-profile-track">{now.title}</span>
+        <span className="friend-profile-artist">{now.artist}</span>
+
+        {now.durationSec > 0 ? (
+          <>
+            <span
+              className="friend-progress"
+              role="progressbar"
+              aria-valuemin={0}
+              aria-valuemax={Math.round(now.durationSec)}
+              aria-valuenow={Math.round(elapsed)}
+              aria-label={`${now.title} progress`}
+            >
+              <span className="friend-progress-fill" style={{ width: `${pct}%` }} />
+            </span>
+            <span className="friend-profile-time">
+              {clock(elapsed)} / {clock(now.durationSec)}
+            </span>
+          </>
+        ) : null}
+      </div>
+
+      {now.trackId ? (
+        <button
+          type="button"
+          className="chip on friend-profile-play"
+          onClick={() => {
+            void source
+              .getTrack(now.trackId)
+              .then((track) => onPlay([track], 0))
+              .catch(() => toast('Could not load that song.'))
+          }}
+        >
+          Play
+        </button>
+      ) : null}
     </div>
   )
 }
 
-/** The confirm step for a `?addFriend=` link. Nothing is written until this is
- * tapped — opening someone's link must never quietly announce you to them. */
+/** One person: name, what they are playing underneath it, and the profile
+ * card on tap. Deliberately the only list — a separate "listening now" feed
+ * would be the same people twice. */
+function FriendRow({
+  friend,
+  now,
+  open,
+  onToggle,
+  onPlay,
+}: {
+  friend: Friend
+  now: Listening | undefined
+  open: boolean
+  onToggle: () => void
+  onPlay: (queue: Track[], index: number) => void
+}): JSX.Element {
+  const status = now ? `${now.title} — ${now.artist}` : 'Not listening'
+
+  return (
+    <div className={open ? 'friend-entry open' : 'friend-entry'}>
+      <button type="button" className="card-row friend-row" aria-expanded={open} onClick={onToggle}>
+        <Avatar name={friend.name} photo={friend.photo} />
+        <span className="friend-lines">
+          <span className="friend-name-line">{friend.name || 'Someone'}</span>
+          <span className="friend-status">
+            {now?.playing ? <span className="pulse-dot" aria-hidden="true" /> : null}
+            {status}
+          </span>
+        </span>
+      </button>
+
+      {open ? (
+        <>
+          {now ? <Profile now={now} onPlay={onPlay} /> : null}
+          <div className="card-row friend-entry-actions">
+            <button
+              type="button"
+              className="chip"
+              onClick={() => {
+                if (confirm(`Remove ${friend.name || 'this friend'}? They will still have you.`)) {
+                  void removeFriend(friend.uid)
+                }
+              }}
+            >
+              Remove friend
+            </button>
+          </div>
+        </>
+      ) : null}
+    </div>
+  )
+}
+
 function Invite(): JSX.Element | null {
   const invite = useStore(pendingInvite)
   const user = useStore(currentUser)
@@ -54,9 +169,13 @@ function Invite(): JSX.Element | null {
     <section>
       <h2>Friend invite</h2>
       <div className="card">
-        <Row name={invite.name} photo={invite.photo}>
+        <div className="card-row">
+          <span className="friend-name">
+            <Avatar name={invite.name} photo={invite.photo} />
+            {invite.name || 'Someone'}
+          </span>
           <span className="value">wants to be friends</span>
-        </Row>
+        </div>
         <div className="card-row">
           {user ? (
             <>
@@ -84,9 +203,6 @@ function Invite(): JSX.Element | null {
   )
 }
 
-/** The friends panel: whatever is live, who is waiting, who you have, and the
- * one privacy switch. Rendered inside FriendsBall's sheet — the sheet head
- * carries the title, so there is deliberately no <h1> here. */
 export function Friends({
   onPlay,
   onClose,
@@ -97,7 +213,9 @@ export function Friends({
   const user = useStore(currentUser)
   const requests = useStore(incomingRequests)
   const list = useStore(friends)
+  const listening = useStore(friendsListening)
   const sharing = useStore(shareListening)
+  const [openUid, setOpenUid] = useState<string | null>(null)
 
   if (!firebaseConfigured) {
     return <p className="empty">Cloud backup is not configured for this build, so friends are unavailable.</p>
@@ -118,23 +236,28 @@ export function Friends({
     )
   }
 
+  const nowByUid = new Map(listening.map((row) => [row.uid, row]))
+  // Whoever is playing something floats up; the rest stay alphabetical, so the
+  // list does not reshuffle itself every time somebody changes song.
+  const ordered = [...list].sort((a, b) => {
+    const live = Number(nowByUid.has(b.uid)) - Number(nowByUid.has(a.uid))
+    return live !== 0 ? live : a.name.localeCompare(b.name)
+  })
+
   return (
     <>
       <Invite />
-
-      <FriendsListening
-        onPlay={(queue, index) => {
-          onPlay(queue, index)
-          onClose() // the panel has done its job — get out of the way of the music
-        }}
-      />
 
       {requests.length > 0 ? (
         <section>
           <h2>Requests</h2>
           <div className="card">
             {requests.map((request) => (
-              <Row key={request.id} name={request.name} photo={request.photo}>
+              <div key={request.id} className="card-row">
+                <span className="friend-name">
+                  <Avatar name={request.name} photo={request.photo} />
+                  {request.name || 'Someone'}
+                </span>
                 <span className="friend-actions">
                   <button
                     type="button"
@@ -147,29 +270,26 @@ export function Friends({
                     Decline
                   </button>
                 </span>
-              </Row>
+              </div>
             ))}
           </div>
         </section>
       ) : null}
 
-      <h2>{list.length === 0 ? 'No friends yet' : `Your friends · ${list.length}`}</h2>
+      <h2>{list.length === 0 ? 'No friends yet' : `Friends · ${list.length}`}</h2>
       <div className="card">
-        {list.map((friend) => (
-          <Row key={friend.uid} name={friend.name} photo={friend.photo}>
-            <button
-              type="button"
-              className="chip"
-              aria-label={`Remove ${friend.name || 'this friend'}`}
-              onClick={() => {
-                if (confirm(`Remove ${friend.name || 'this friend'}? They will still have you.`)) {
-                  void removeFriend(friend.uid)
-                }
-              }}
-            >
-              Remove
-            </button>
-          </Row>
+        {ordered.map((friend) => (
+          <FriendRow
+            key={friend.uid}
+            friend={friend}
+            now={nowByUid.get(friend.uid)}
+            open={openUid === friend.uid}
+            onToggle={() => setOpenUid((id) => (id === friend.uid ? null : friend.uid))}
+            onPlay={(queue, index) => {
+              onPlay(queue, index)
+              onClose() // the panel has done its job — get out of the way of the music
+            }}
+          />
         ))}
         <div className="card-row">
           <span>Add a friend</span>

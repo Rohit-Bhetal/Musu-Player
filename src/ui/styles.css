@@ -1209,35 +1209,105 @@ h2 {
   margin-top: 4px;
 }
 
-/* FriendsListening: the song is the thing you are scanning for, so it takes
-   the row's voice and the friend's name drops to the caption underneath. */
-.listening-row {
+/* A friend entry: name with their now-playing underneath, Discord-style, and
+   the profile card unfolding beneath it on tap. One list, not a feed plus a
+   roster — the same people twice was the thing that read as clutter. */
+.friend-entry {
+  display: flex;
+  flex-direction: column;
+}
+
+.friend-entry + .friend-entry,
+.friend-entry + .card-row {
+  border-top: 1px solid var(--border);
+}
+
+.friend-row {
   gap: 12px;
   justify-content: flex-start;
+  align-items: center;
 }
 
-/* The cover art carries the friend's face as a badge, so one glance gives both
-   "what" and "who" without spending a third line on it. */
-.listening-art {
-  position: relative;
-  flex: 0 0 auto;
-  line-height: 0;
-}
-
-.listening-badge {
-  position: absolute;
-  right: -4px;
-  bottom: -4px;
-  width: 22px;
-  height: 22px;
-  font-size: 11px;
-  border: 2px solid var(--bg);
-}
-
-.listening-what {
+.friend-lines {
   display: flex;
   flex-direction: column;
   min-width: 0;
+  gap: 1px;
+}
+
+.friend-name-line,
+.friend-status {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* the ambient line — present whether or not they are playing, so the row
+   never changes height as people start and stop */
+.friend-status {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 17px;
+  letter-spacing: -0.08px;
+}
+
+/* the profile card: art, track, a bar that moves, and one action */
+.friend-profile {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 2px var(--row-inset) 12px;
+}
+
+.friend-profile-main {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  flex: 1 1 auto;
+  gap: 2px;
+}
+
+.friend-profile-track,
+.friend-profile-artist {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.friend-profile-artist,
+.friend-profile-time {
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 16px;
+}
+
+.friend-progress {
+  display: block;
+  height: 3px;
+  margin-top: 4px;
+  border-radius: 999px;
+  background: var(--border);
+  overflow: hidden;
+}
+
+.friend-progress-fill {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: var(--accent);
+}
+
+.friend-profile-play {
+  flex: 0 0 auto;
+}
+
+.friend-entry-actions {
+  padding-top: 0;
+  padding-bottom: 12px;
+  min-height: 0;
 }
 
 /* A second line inside a .card-row label, for a toggle that needs a sentence
@@ -1251,20 +1321,12 @@ h2 {
   max-width: 30ch;
 }
 
-.listening-track,
-.listening-who {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.listening-who {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  color: var(--muted);
+/* compact enough for the 22px topbar row the avatar otherwise occupies */
+.topbar-signin {
+  min-height: 30px;
+  padding: 5px 12px;
   font-size: 13px;
-  letter-spacing: -0.08px;
+  line-height: 18px;
 }
 
 /* The "live" tell: a small accent dot breathing a soft ring, shown only while

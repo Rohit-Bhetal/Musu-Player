@@ -10,7 +10,8 @@ import { Artwork } from './Artwork'
 import { useArtworkTint } from './artworkTint'
 import { Icon, type IconName } from './Icon'
 import { homeRows } from './home'
-import { currentUser } from '../sync/auth'
+import { currentUser, signInWithGoogle } from '../sync/auth'
+import { firebaseConfigured } from '../sync/firebase'
 import { TrackRow } from './TrackRow'
 import { NEXT_THEME, setTheme, theme, type ThemeMode } from './settings'
 
@@ -95,7 +96,18 @@ function greeting(name: string | null): string {
  * prompt (that lives in Settings > Account). Taps there to the same place. */
 function AccountAvatar({ onOpenSettings }: { onOpenSettings: () => void }): JSX.Element | null {
   const user = useStore(currentUser)
-  if (!user) return null
+
+  // Signed out, this is the sign-in affordance rather than nothing at all —
+  // the avatar's slot is where people look for an account either way. Still
+  // blank on a build with no Firebase project: there is nothing to sign into.
+  if (!user) {
+    return firebaseConfigured ? (
+      <button type="button" className="chip topbar-signin" onClick={() => void signInWithGoogle()}>
+        Sign in
+      </button>
+    ) : null
+  }
+
   const initial = (user.displayName ?? user.email ?? '?').trim().charAt(0).toUpperCase()
 
   return (

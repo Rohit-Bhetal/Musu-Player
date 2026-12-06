@@ -19,8 +19,25 @@ export interface Listening {
   /** '' when the friend's client sent an id we will not hand to the source. */
   trackId: string
   playing: boolean
+  /** Playback position at the moment they wrote this, in seconds. */
+  positionSec: number
+  /** 0 when their source never reported one — the bar then has no scale. */
+  durationSec: number
   /** Epoch ms, from the server's clock. */
   at: number
+}
+
+/** How far into the song they are now: where they were when they last wrote,
+ * plus the wall-clock time since — but only while actually playing, so a
+ * paused friend's bar holds still instead of running off the end.
+ *
+ * Deliberately not a heartbeat. One write per track change plus one per
+ * play/pause flip is ~150/day for a heavy listener against Firestore's 20K
+ * free daily writes; a 1Hz bar would burn that quota in two hours. */
+export function elapsedSec(row: Listening, now = Date.now()): number {
+  const drift = row.playing ? Math.max(0, now - row.at) / 1000 : 0
+  const elapsed = row.positionSec + drift
+  return row.durationSec > 0 ? Math.min(elapsed, row.durationSec) : elapsed
 }
 
 /** A presence row goes stale rather than being cleaned up: closing the app or
@@ -44,6 +61,12 @@ export function isLive(at: number, now = Date.now()): boolean {
 /** Track ids now arrive from other people, and `apiSource` interpolates the
  * part after the colon straight into an upstream URL path. Anything that is
  * not plainly one of our own ids is shown but not made playable. */
+/** Seconds off another client, straight into a bar width — NaN, Infinity or a
+ * negative would render as a broken or inverted bar. */
+export function positiveNumber(raw: unknown): number {
+  return typeof raw === 'number' && Number.isFinite(raw) && raw > 0 ? raw : 0
+}
+
 export function playableTrackId(raw: unknown): string {
   return typeof raw === 'string' && /^(audius|youtube|radio):[A-Za-z0-9_-]{1,64}$/.test(raw) ? raw : ''
 }
@@ -83,6 +106,11 @@ async function publish(): Promise<void> {
           artworkUrl: safePhoto(track.artworkUrl),
           trackId: track.id,
           playing: state.playing,
+          // Read, never subscribed to: player.progress ticks on every
+          // timeupdate, and a write per tick is exactly the heartbeat this
+          // design avoids. A snapshot plus `at` lets their side interpolate.
+          positionSec: Math.round(player.progress.get().positionSec),
+          durationSec: Math.round(track.durationSec ?? player.progress.get().durationSec ?? 0),
           at: serverTimestamp(),
         })
       : deleteDoc(ref)
@@ -151,6 +179,8 @@ async function watchFriends(): Promise<void> {
               artworkUrl: safePhoto(snap.get('artworkUrl') as string),
               trackId: playableTrackId(snap.get('trackId')),
               playing: snap.get('playing') === true,
+              positionSec: positiveNumber(snap.get('positionSec')),
+              durationSec: positiveNumber(snap.get('durationSec')),
               at: at.toMillis(),
             })
           }

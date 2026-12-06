@@ -17,6 +17,94 @@
    from assets/logo.png instead of Convx's own #FA2D48.
    ========================================================================= */
 
+/* =========================================================================
+   Tailwind v4 (@tailwindcss/vite, CSS-first config — there is no
+   tailwind.config.js and v4 does not want one).
+
+   PREFLIGHT IS DELIBERATELY NOT IMPORTED. Everything below this block is
+   unlayered CSS, which outranks every @layer in the cascade, so Preflight
+   could never have restyled it — but it *would* have reached the places this
+   app still leans on user-agent defaults (<p> margins, the one <ol>, inline
+   <img> baselines). The reset under "html, body" below is this app's
+   baseline and already covers Preflight's load-bearing parts for buttons and
+   inputs; the one rule it lacks is restated in @layer base further down.
+
+   source('../') = src/, the only place Tailwind classes are written. The
+   default is the whole working directory, which would also scan docs/ and
+   bridge/ and emit utilities for English words that happen to be class names.
+   ========================================================================= */
+@layer theme, base, components, utilities;
+@import 'tailwindcss/theme.css' layer(theme);
+@import 'tailwindcss/utilities.css' layer(utilities) source('../');
+
+/* `dark:` has to resolve exactly where this app's own dark tokens resolve, or
+   a Tailwind component and the CSS next to it disagree about the theme. Both
+   arms mirror the two blocks below verbatim: an explicit data-theme="dark"
+   always wins, and the system preference applies unless light was forced. */
+@custom-variant dark {
+  @media (prefers-color-scheme: dark) {
+    &:where(:root:not([data-theme='light']), :root:not([data-theme='light']) *) {
+      @slot;
+    }
+  }
+  &:where([data-theme='dark'], [data-theme='dark'] *) {
+    @slot;
+  }
+}
+
+/* The bridge between the two token systems. shadcn-ecosystem components ask
+   for --background / --primary / --muted-foreground; this app has its own
+   semantic tokens with different names and, in three cases, the same name for
+   a different job: app --muted and --accent are a *text* colour and a *brand
+   fill*, where shadcn means a muted *background* and a *hover* background.
+   So nothing is aliased at :root — that would silently repaint the existing
+   stylesheet. The mapping lives here instead, and `inline` makes each utility
+   emit var(--app-token) at the point of use, so light/dark keeps flowing from
+   the single set of values below and dark mode needs no second palette. */
+@theme inline {
+  --color-background: var(--bg);
+  --color-foreground: var(--text);
+  --color-card: var(--surface);
+  --color-card-foreground: var(--text);
+  --color-popover: var(--surface);
+  --color-popover-foreground: var(--text);
+  --color-primary: var(--accent);
+  --color-primary-foreground: var(--on-accent);
+  --color-secondary: var(--surface-2);
+  --color-secondary-foreground: var(--text);
+  --color-muted: var(--fill-3);
+  --color-muted-foreground: var(--muted);
+  --color-accent: var(--fill-2);
+  --color-accent-foreground: var(--text);
+  --color-destructive: var(--danger);
+  --color-destructive-foreground: var(--on-accent);
+  --color-border: var(--border);
+  --color-input: var(--border);
+  --color-ring: var(--accent);
+
+  /* Convx's four corners, under the names shadcn's components reach for. */
+  --radius-sm: var(--r-ctl);
+  --radius-md: var(--r-ctl);
+  --radius-lg: var(--r-card);
+  --radius-xl: var(--r-card-lg);
+
+  /* body already sets this and everything inherits it; mapping it means a
+     stray `font-sans` from a vendored component cannot swap the face out. */
+  --font-sans: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Roboto, sans-serif;
+}
+
+@layer base {
+  /* The one Preflight rule the vendored components genuinely need: Tailwind's
+     `border` utility sets width only, so without a border-style the border is
+     invisible — and style alone would resolve width to `medium` and put 3px
+     around everything. Layered, so any rule below still overrides it. */
+  *,
+  ::before,
+  ::after {
+    border: 0 solid;
+  }
+}
+
 :root {
   /* -- palette: iOS light system colors (IosColors.lightIosColors) -------- */
   --bg: #f2f2f7; /* systemGroupedBackground */

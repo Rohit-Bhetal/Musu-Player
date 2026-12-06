@@ -67,6 +67,43 @@ describe('the audio route', () => {
     expect((await onRequestGet({ request: audioRequest(), env })).status).toBe(502)
   })
 
+  // A phone behind a dead tunnel drops SYNs rather than refusing them, so the
+  // un-timed version of this hung instead of failing — which the player sees
+  // as a song that never loads and never errors, so it never skips or toasts.
+  it('gives up on an extractor that never answers, rather than hanging', async () => {
+    vi.useFakeTimers()
+    vi.stubGlobal(
+      'fetch',
+      vi.fn<typeof fetch>(
+        (_url, init) =>
+          new Promise((_resolve, reject) => {
+            init?.signal?.addEventListener('abort', () => reject(new Error('aborted')))
+          }),
+      ),
+    )
+
+    const response = onRequestGet({ request: audioRequest(), env })
+    await vi.advanceTimersByTimeAsync(45_000)
+
+    expect((await response).status).toBe(502)
+    vi.useRealTimers()
+  })
+
+  // The song itself must not be on that clock: the extractor resolves before
+  // it sends headers, and the body can legitimately stream for minutes after.
+  it('stops timing the request once the extractor starts answering', async () => {
+    vi.useFakeTimers()
+    const body = new Response('bytes', { status: 200 })
+    vi.stubGlobal('fetch', vi.fn<typeof fetch>(async () => body))
+
+    const response = await onRequestGet({ request: audioRequest(), env })
+    await vi.advanceTimersByTimeAsync(10 * 60_000)
+
+    expect(response.status).toBe(200)
+    expect(await response.text()).toBe('bytes')
+    vi.useRealTimers()
+  })
+
   it('accepts any origin in a comma-separated APP_ORIGIN list', async () => {
     vi.stubGlobal('fetch', vi.fn<typeof fetch>(async () => new Response('bytes', { status: 200 })))
 

@@ -32,14 +32,35 @@ export async function onRequestGet({ request, env }: PagesContext<Env>): Promise
   const range = request.headers.get('Range')
   if (range) headers.set('Range', range)
 
+  // The extractor is a phone behind a tunnel, so "gone" usually means dropped
+  // SYNs rather than a refused connection — and an un-timed fetch then hangs
+  // for as long as the platform allows. That reaches the player as an <audio>
+  // element that never errors and never plays: no toast, no skip to the next
+  // track, just a spinner, which is the hardest possible way to notice the
+  // box is down. Fail instead, so PlayerEngine.fail() can say so.
+  const abort = new AbortController()
+  // Forwarded explicitly: a skipped track should stop pulling from the
+  // extractor (and from googlevideo behind it) the moment the phone does,
+  // not whenever the connection happens to notice it was abandoned.
+  if (request.signal.aborted) abort.abort()
+  request.signal.addEventListener('abort', () => abort.abort())
+
+  // Only the wait for response headers is on a clock — the extractor resolves
+  // before it sends any, and once bytes are flowing a song may legitimately
+  // stream for minutes, so the timer is cleared the moment they arrive.
+  // shortcut: 45s is "the box is gone", not "the box is slow" — a cold
+  // resolve rotates through CLIENT_CHAINS in ~15-30s and can queue behind
+  // others. Lower it only if that queue gets shorter, or songs that would
+  // have played will start skipping.
+  const headerTimeout = setTimeout(() => abort.abort(), 45_000)
+
   let upstream: Response
   try {
-    // Forwarded explicitly: a skipped track should stop pulling from the
-    // extractor (and from googlevideo behind it) the moment the phone does,
-    // not whenever the connection happens to notice it was abandoned.
-    upstream = await fetch(`${extractor.replace(/\/$/, '')}/audio?v=${videoId}`, { headers, signal: request.signal })
+    upstream = await fetch(`${extractor.replace(/\/$/, '')}/audio?v=${videoId}`, { headers, signal: abort.signal })
   } catch {
     return Response.json({ error: 'The extractor could not be reached.' }, { status: 502 })
+  } finally {
+    clearTimeout(headerTimeout)
   }
 
   if (!upstream.ok && upstream.status !== 206) {

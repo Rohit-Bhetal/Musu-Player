@@ -527,16 +527,6 @@ h2 {
   transform: scale(0.94);
 }
 
-/* Seven tabs is tight on a small phone — at 360px each one gets ~37px of
-   label. Claw back the inter-tab padding before the words start ellipsing;
-   the two longest ("Playlists", "Downloads") still will on the narrowest
-   devices, which is why every tab keeps its icon. */
-@media (max-width: 400px) {
-  .tabbar button {
-    padding-inline: 2px;
-    letter-spacing: -0.2px;
-  }
-}
 
 .tabbar button span {
   max-width: 100%;
@@ -1107,6 +1097,116 @@ h2 {
   display: flex;
   flex: 0 0 auto;
   gap: 8px;
+}
+
+/* ------------------------------------------------------- friends ball --- */
+
+/* A floating affordance rather than a seventh dock tab: at 360px seven tabs
+   leave ~37px of label each and the longest two ellipse. --dock-h already
+   accounts for the mini player, so this rides up with it for free.
+
+   The +70px clears the toast lane, which starts at --dock-h + 14px and is
+   full-width on a phone — at the same height a toast (z-index 50) would land
+   on top of the ball and swallow the tap.
+   shortcut: a stack of three or more toasts still reaches up into it; they
+   last 4s, so revisit only if toasts ever become persistent. */
+.friend-ball {
+  position: fixed;
+  z-index: 40;
+  right: max(env(safe-area-inset-right), var(--gutter-x));
+  bottom: calc(var(--dock-h) + 70px);
+  width: 54px;
+  height: 54px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  overflow: visible;
+  background: var(--glass-strong);
+  backdrop-filter: var(--blur);
+  -webkit-backdrop-filter: var(--blur);
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--glass-shadow), inset 0 1px 0 var(--glass-hi);
+  color: var(--text);
+  transition: transform var(--dur-fade) var(--ease-snappy), background var(--dur-fade) ease-in-out;
+}
+
+.friend-ball:active {
+  transform: scale(0.92);
+}
+
+/* open: reads as the thing the panel came out of */
+.friend-ball.open {
+  background: var(--accent);
+  border-color: transparent;
+  color: var(--on-accent);
+}
+
+/* the friend's photo fills the ball, clipped to the circle */
+.friend-ball img {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+.friend-ball-live {
+  position: absolute;
+  right: 2px;
+  bottom: 2px;
+}
+
+/* unread requests — a count, not just a dot, so the ball says how many */
+.friend-ball-badge {
+  position: absolute;
+  top: -2px;
+  right: -2px;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 5px;
+  display: grid;
+  place-items: center;
+  border-radius: 999px;
+  background: var(--danger);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 700;
+  border: 2px solid var(--bg);
+}
+
+/* The panel is a normal sheet, but its body is a whole screen's worth of
+   content, so it scrolls inside rather than growing past the viewport. */
+.friend-sheet-body {
+  max-height: min(62vh, 520px);
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  padding: 4px 10px 6px;
+}
+
+/* cards inside the sheet are already on a glass panel — a second glass layer
+   on top of the first just muddies it, so they flatten to plain rows */
+.friend-sheet-body .card {
+  background: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+.friend-sheet-body .card-row {
+  padding-inline: 0;
+}
+
+.friend-sheet-body h2 {
+  font-size: 15px;
+  line-height: 20px;
+  letter-spacing: -0.23px;
+  margin: 14px 0 2px;
+  color: var(--muted);
+}
+
+.friend-sheet-body > :first-child h2 {
+  margin-top: 4px;
 }
 
 /* FriendsListening: the song is the thing you are scanning for, so it takes

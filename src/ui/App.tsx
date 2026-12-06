@@ -3,13 +3,12 @@ import { useState } from 'react'
 import type { Track } from '../source/MusicSource'
 import { player } from '../player'
 import { currentTrackOf } from '../player/PlayerEngine'
-import { pendingInvite } from '../sync/friends'
 import { useStore } from './store'
 import { Library } from './Library'
 import { Search } from './Search'
 import { Radio } from './Radio'
 import { Playlists } from './Playlists'
-import { Friends } from './Friends'
+import { FriendsBall } from './FriendsBall'
 import { Downloads } from './Downloads'
 import { Settings } from './Settings'
 import { MiniPlayer } from './MiniPlayer'
@@ -18,9 +17,7 @@ import { TabBar, type TabId } from './TabBar'
 import { Toasts } from './Toast'
 
 export function App(): JSX.Element {
-  // Opened from an `?addFriend=` link: land on Friends, where the confirm step
-  // lives. initFriends() has already read it off the URL by now.
-  const [tab, setTab] = useState<TabId>(() => (pendingInvite.get() ? 'friends' : 'library'))
+  const [tab, setTab] = useState<TabId>('library')
   const [expanded, setExpanded] = useState(false)
   // The dock floats over the screen, so only a class can tell the screen how
   // much to keep clear — the mini player adds a second pill when it is there.
@@ -39,12 +36,13 @@ export function App(): JSX.Element {
         {tab === 'search' ? <Search onPlay={onPlay} /> : null}
         {tab === 'radio' ? <Radio onPlay={onPlay} /> : null}
         {tab === 'playlists' ? <Playlists onPlay={onPlay} /> : null}
-        {tab === 'friends' ? <Friends onPlay={onPlay} /> : null}
         {tab === 'downloads' ? <Downloads onPlay={onPlay} /> : null}
         {tab === 'settings' ? <Settings /> : null}
       </main>
 
       <Toasts />
+
+      <FriendsBall onPlay={onPlay} />
 
       <div className="dock">
         <MiniPlayer onOpen={() => setExpanded(true)} />

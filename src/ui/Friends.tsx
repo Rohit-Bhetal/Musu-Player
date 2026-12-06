@@ -84,25 +84,28 @@ function Invite(): JSX.Element | null {
   )
 }
 
-export function Friends({ onPlay }: { onPlay: (queue: Track[], index: number) => void }): JSX.Element {
+/** The friends panel: whatever is live, who is waiting, who you have, and the
+ * one privacy switch. Rendered inside FriendsBall's sheet — the sheet head
+ * carries the title, so there is deliberately no <h1> here. */
+export function Friends({
+  onPlay,
+  onClose,
+}: {
+  onPlay: (queue: Track[], index: number) => void
+  onClose: () => void
+}): JSX.Element {
   const user = useStore(currentUser)
   const requests = useStore(incomingRequests)
   const list = useStore(friends)
   const sharing = useStore(shareListening)
 
   if (!firebaseConfigured) {
-    return (
-      <>
-        <h1>Friends</h1>
-        <p className="empty">Cloud backup is not configured for this build, so friends are unavailable.</p>
-      </>
-    )
+    return <p className="empty">Cloud backup is not configured for this build, so friends are unavailable.</p>
   }
 
   if (!user) {
     return (
       <>
-        <h1>Friends</h1>
         <Invite />
         <p className="empty">
           Sign in to add friends and see what they are playing.
@@ -117,11 +120,14 @@ export function Friends({ onPlay }: { onPlay: (queue: Track[], index: number) =>
 
   return (
     <>
-      <h1>Friends</h1>
-
       <Invite />
 
-      <FriendsListening onPlay={onPlay} />
+      <FriendsListening
+        onPlay={(queue, index) => {
+          onPlay(queue, index)
+          onClose() // the panel has done its job — get out of the way of the music
+        }}
+      />
 
       {requests.length > 0 ? (
         <section>

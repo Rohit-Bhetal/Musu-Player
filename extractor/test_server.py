@@ -5,7 +5,8 @@ Needs no yt-dlp and no network — resolve() imports yt-dlp lazily for this reas
 
 import inspect
 
-from server import CLIENT_CHAINS, chunks, expiry_of, parse_range, resolve, ExtractorHandler
+import server
+from server import CLIENT_CHAINS, chunks, cookies_state, expiry_of, parse_range, resolve, ExtractorHandler
 
 # The POT provider must be wired in, or every resolve from a datacenter IP
 # hits YouTube's bot-check with nothing to get past it.
@@ -17,6 +18,17 @@ assert CLIENT_CHAINS and all(chain for chain in CLIENT_CHAINS)
 # The token check must still gate every request, or this becomes an open
 # proxy for anyone who finds the URL.
 assert "compare_digest" in inspect.getsource(ExtractorHandler.do_GET)
+
+# Missing cookies have to be visible from /health. Without this the whole
+# failure is silent: every resolve fails the bot check while status stays "ok",
+# so the app just refuses to play YouTube with nothing to point at.
+assert "cookies" in inspect.getsource(ExtractorHandler._health)
+assert cookies_state() == "unset"  # YOUTUBE_COOKIES_FILE is unset in this process
+server.COOKIES_FILE = __file__  # this file exists and is readable/writable
+assert server.cookies_state() == "ok"
+server.COOKIES_FILE = f"{__file__}.nope"
+assert server.cookies_state() == "missing"
+server.COOKIES_FILE = ""
 
 # A Range the app sent is honoured and clamped to the file.
 assert parse_range("bytes=0-4095", 3216302) == (0, 4095, True)

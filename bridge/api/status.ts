@@ -5,6 +5,8 @@ interface ExtractorHealth {
   status?: string
   uptime_s?: number
   bgutil?: string
+  /** "ok", or why YouTube resolves are about to fail the bot check. */
+  cookies?: string
 }
 
 interface State {
@@ -83,6 +85,12 @@ export default async function handler(_req: VercelRequest, res: VercelResponse) 
       <div class="row">
         <span class="k">POT SRV</span>
         <span class="v">${escapeHtml(state.health?.bgutil ?? '—')}</span>
+      </div>
+      <div class="row">
+        <span class="k">COOKIES</span>
+        <span class="v${state.health?.cookies && state.health.cookies !== 'ok' ? ' err' : ''}">${escapeHtml(
+          state.health?.cookies ?? '—',
+        )}</span>
       </div>
       ${reportedRow}`
       : `<div class="row"><span class="k">STATUS</span><span class="v">no reports received yet</span></div>`

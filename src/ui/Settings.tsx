@@ -75,6 +75,17 @@ interface ExtractorHealth {
   status: string
   uptime_s?: number
   bgutil?: string
+  cookies?: string
+}
+
+/** Anything but "ok" means YouTube tracks fail the bot check while the
+ * extractor itself still looks perfectly healthy — the one state worth
+ * spelling out rather than leaving as a status word. */
+const COOKIE_LABEL: Record<string, string> = {
+  ok: 'Loaded',
+  unset: 'Not configured — YouTube will not play',
+  missing: 'File not found — YouTube will not play',
+  unwritable: 'Read-only — will stop working at the next rotation',
 }
 
 const formatUptime = (seconds: number): string => {
@@ -121,6 +132,10 @@ function ServerHealth(): JSX.Element {
       <Value label="Extractor" value={health === null ? 'Checking…' : unreachable ? 'Offline' : 'Online'} />
       {health?.uptime_s !== undefined ? <Value label="Uptime" value={formatUptime(health.uptime_s)} /> : null}
       {health?.bgutil ? <Value label="POT server (bgutil)" value={health.bgutil === 'up' ? 'Up' : 'Down'} /> : null}
+      {/* absent on an extractor older than this field — not a problem to report */}
+      {health?.cookies ? (
+        <Value label="YouTube cookies" value={COOKIE_LABEL[health.cookies] ?? health.cookies} />
+      ) : null}
       {checkedAt ? <Value label="Last checked" value={new Date(checkedAt).toLocaleTimeString()} /> : null}
     </div>
   )

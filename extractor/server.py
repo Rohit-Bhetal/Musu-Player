@@ -73,6 +73,23 @@ def bgutil_is_up() -> bool:
     except OSError:
         return False
 
+def cookies_state() -> str:
+    """Cookies stopped being optional when the yt-dlp fork pin moved: without
+    them every chain in CLIENT_CHAINS comes back "Sign in to confirm you're
+    not a bot". That failure is invisible from the app — /health still says ok
+    and bgutil is still up, so a song simply does not play and Settings >
+    Server health shows everything green. Reported here so it is one glance
+    instead of an afternoon."""
+    if not COOKIES_FILE:
+        return "unset"
+    if not os.path.isfile(COOKIES_FILE):
+        return "missing"
+    # yt-dlp writes the rotated session back on every use, so read-only means
+    # the cookies work right now and die at the next rotation.
+    if not os.access(COOKIES_FILE, os.R_OK | os.W_OK):
+        return "unwritable"
+    return "ok"
+
 def resolve(video_id: str) -> tuple[str, dict[str, str]]:
     """Resolves the video URL using client rotation and POT solver.
     Returns the URL alongside the http_headers yt-dlp attached to this format —
@@ -188,6 +205,7 @@ class ExtractorHandler(BaseHTTPRequestHandler):
             "status": "ok",
             "uptime_s": round(time.time() - START_TIME, 1),
             "bgutil": "up" if bgutil_is_up() else "down",
+            "cookies": cookies_state(),
         }).encode()
         self.send_response(200)
         self.send_header("Content-Type", "application/json")
@@ -290,6 +308,13 @@ class ExtractorHandler(BaseHTTPRequestHandler):
 if __name__ == "__main__":
     if not TOKEN:
         print("WARNING: EXTRACTOR_TOKEN is empty — anyone who finds this host can use it", file=sys.stderr)
+
+    if cookies_state() != "ok":
+        print(
+            f"WARNING: YouTube cookies are {cookies_state()} (YOUTUBE_COOKIES_FILE) — "
+            "every resolve will fail the bot check; see extractor/termux/README.md",
+            file=sys.stderr,
+        )
 
     start_bgutil()
     # resolve() imports yt-dlp lazily (so test_server.py can import this module

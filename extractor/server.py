@@ -12,6 +12,9 @@ POT_SERVER_PORT = 4416
 os.environ["YT_DLP_POT_PROVIDER_URL"] = f"http://127.0.0.1:{POT_SERVER_PORT}"
 
 COOKIES_FILE = os.environ.get("YOUTUBE_COOKIES_FILE", "")
+# Docker clones bgutil to /opt/bgutil (see Dockerfile); Termux has no /opt (no
+# root), so setup.sh points this at ~/extractor/bgutil instead via boot.sh.
+BGUTIL_MAIN_JS = os.environ.get("BGUTIL_MAIN_JS", "/opt/bgutil/server/build/main.js")
 
 # Client rotation fallback chains. yt-dlp's player_client extracts from every
 # client in one list in a single call — it is not itself a fallback, the loop
@@ -140,8 +143,7 @@ def start_bgutil():
     """Starts the bgutil POT server in a background thread."""
     def run_bgutil():
         try:
-            # Adjust path to your actual bgutil binary
-            subprocess.run(["node", "/opt/bgutil/server/build/main.js"], check=True)
+            subprocess.run(["node", BGUTIL_MAIN_JS], check=True)
         except Exception as e:
             print(f"bgutil failed: {e}", file=sys.stderr)
 

@@ -28,6 +28,9 @@ sshd               # headless management: ssh in to check logs / the tunnel URL
 
 export EXTRACTOR_TOKEN="__EXTRACTOR_TOKEN__"
 export PORT=8080
+# server.py's default (/opt/bgutil/...) is the Docker path — Termux has no
+# /opt (no root), so point it at where setup.sh actually cloned bgutil.
+export BGUTIL_MAIN_JS="$HOME/extractor/bgutil/server/build/main.js"
 
 BRIDGE_URL="__BRIDGE_URL__"
 BRIDGE_URL="${BRIDGE_URL%/}"  # tolerate a trailing slash so "/api/report" below never doubles up

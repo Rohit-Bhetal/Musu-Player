@@ -53,9 +53,9 @@ pip install --no-cache-dir --force-reinstall --no-deps \
 
 echo "== Installing server.py =="
 cp "$HERE/../server.py" ~/extractor/server.py
-# server.py's bgutil path defaults to /opt/bgutil/... — Termux has no /opt
-# (no root), so point it at where this script actually put it.
-sed -i "s#/opt/bgutil/server/build/main.js#$HOME/extractor/bgutil/server/build/main.js#" ~/extractor/server.py
+# A plain, unpatched copy of the repo's server.py — its bgutil path is set via
+# BGUTIL_MAIN_JS in boot.sh, not by editing this file, so re-running `cp` from
+# a git pull (e.g. to pick up a fix) can never silently drop this patch again.
 
 echo "== Installing the boot script =="
 INSTALLED=~/.termux/boot/start-extractor.sh

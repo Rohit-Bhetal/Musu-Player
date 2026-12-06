@@ -22,13 +22,18 @@ BGUTIL_MAIN_JS = os.environ.get("BGUTIL_MAIN_JS", "/opt/bgutil/server/build/main
 # permutations of the same set cost the same and can't change the outcome,
 # only format merge order, so they're not listed separately.
 CLIENT_CHAINS = [
+    # mweb first: two back-to-back live resolves (chain=<i> logging below) both
+    # showed web/android_vr/tv_downgraded and web_creator failing with "Sign in
+    # to confirm you're not a bot" every time, costing ~14s before ever reaching
+    # the mweb chain, which succeeded both times. Same clients, just no longer
+    # paying for two chains that are reliably losing before the one that wins.
+    ["mweb", "tv_downgraded", "web"],
     ["web", "android_vr", "tv_downgraded"],
     ["web_creator", "tv_downgraded", "android_vr"],
-    ["mweb", "tv_downgraded", "web"],
 ]
-# shortcut: entry 1 isn't trimmed to ["web"] alone, even though that's plausible —
-# needs a day of the chain=<i> logging in resolve() below to confirm "web" wins
-# most resolves before cutting the other two clients from it.
+# shortcut: entry 2 isn't trimmed to ["web"] alone (or dropped, given it's 0/2
+# so far) — keep watching chain=<i> in ~/extractor.log; if mweb keeps winning
+# over more resolves, cut the losing chains down or out entirely.
 
 CHUNK_BYTES = 1 << 20
 _cache: dict[str, dict[str, object]] = {}

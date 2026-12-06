@@ -1098,6 +1098,33 @@ h2 {
   gap: 8px;
 }
 
+/* FriendsListening: the song is the thing you are scanning for, so it takes
+   the row's voice and the friend's name drops to the caption underneath. */
+.listening-what {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.listening-track,
+.listening-who {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.listening-who {
+  color: var(--muted);
+  font-size: 13px;
+  letter-spacing: -0.08px;
+}
+
+/* same as .row-main: a row with nothing to play still reads normally, it
+   just stops claiming to be tappable */
+button.card-row:disabled {
+  cursor: default;
+}
+
 /* ------------------------------------------------------- mini player --- */
 
 /* FloatingMiniPlayer: a detached glass capsule above the tab bar, not a strip

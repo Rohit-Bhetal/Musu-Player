@@ -32,8 +32,8 @@ const UID = /^[A-Za-z0-9]{1,128}$/
  * the *other* client wrote, so both arrive as plain untrusted strings. Names
  * are capped (React escapes them, but a 10KB one still wrecks a row) and a
  * photo has to be https before it reaches an <img src>. */
-const trimName = (raw: string | null | undefined): string => (raw ?? '').trim().slice(0, 60)
-const safePhoto = (raw: string | null | undefined): string => (raw && /^https:\/\//i.test(raw) ? raw : '')
+export const trimName = (raw: string | null | undefined): string => (raw ?? '').trim().slice(0, 60)
+export const safePhoto = (raw: string | null | undefined): string => (raw && /^https:\/\//i.test(raw) ? raw : '')
 
 /** Reads `?addFriend=<uid>&name=&photo=` off a shared link. Pure so the link
  * format is checkable without a browser. */

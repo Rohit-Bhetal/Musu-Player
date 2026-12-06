@@ -180,4 +180,62 @@ describe.skipIf(!EMULATOR)('firestore.rules', () => {
       await assertFails(getDoc(doc(db(null), 'users', A, 'friends', B)))
     })
   })
+
+  // presence/{uid} is readable only by someone that uid has in their *own*
+  // friends list, so the friend graph above is the access control.
+  describe('presence', () => {
+    const nowPlaying = { name: 'Alice', photo: '', title: 'song', artist: 'band', trackId: 'youtube:x', playing: true }
+
+    /** A keeps B as a friend — which is what lets B see A's presence. */
+    const befriend = (owner: string, viewer: string) =>
+      env.withSecurityRulesDisabled(async (ctx) => {
+        await setDoc(doc(ctx.firestore(), 'users', owner, 'friends', viewer), { name: 'x', photo: '' })
+      })
+
+    beforeEach(async () => {
+      await env.withSecurityRulesDisabled(async (ctx) => {
+        await setDoc(doc(ctx.firestore(), 'presence', A), nowPlaying)
+      })
+    })
+
+    it('is written only by the person it describes', async () => {
+      await assertSucceeds(setDoc(doc(db(A), 'presence', A), nowPlaying))
+      await assertFails(setDoc(doc(db(B), 'presence', A), nowPlaying))
+      await assertFails(deleteDoc(doc(db(B), 'presence', A)))
+      await assertFails(setDoc(doc(db(null), 'presence', A), nowPlaying))
+    })
+
+    it('is readable by someone the owner keeps as a friend', async () => {
+      await befriend(A, B)
+      await assertSucceeds(getDoc(doc(db(B), 'presence', A)))
+      await assertSucceeds(getDoc(doc(db(A), 'presence', A))) // always your own
+    })
+
+    it('is invisible to a stranger and to a signed-out reader', async () => {
+      await assertFails(getDoc(doc(db(C), 'presence', A)))
+      await assertFails(getDoc(doc(db(null), 'presence', A)))
+    })
+
+    // The point of the design: your audience is your own friends list, so
+    // Remove cuts someone off without their cooperation.
+    it('stops being readable the moment the owner removes that friend', async () => {
+      await befriend(A, B)
+      await assertSucceeds(getDoc(doc(db(B), 'presence', A)))
+      await env.withSecurityRulesDisabled(async (ctx) => {
+        await deleteDoc(doc(ctx.firestore(), 'users', A, 'friends', B))
+      })
+      await assertFails(getDoc(doc(db(B), 'presence', A)))
+    })
+
+    // B having A as a friend says nothing about whether A wants B watching.
+    it('does not leak just because the reader keeps the owner as a friend', async () => {
+      await befriend(B, A) // B's list, not A's
+      await assertFails(getDoc(doc(db(B), 'presence', A)))
+    })
+
+    it('cannot be listed as a collection, only read one friend at a time', async () => {
+      await befriend(A, B)
+      await assertFails(getDocs(collection(db(B), 'presence')))
+    })
+  })
 })

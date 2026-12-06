@@ -24,6 +24,22 @@ export function setHideMiniWhenPaused(on: boolean): void {
   }
 }
 
+const SHARE_LISTENING_KEY = 'settings:shareListening'
+
+/** Publishes the current song to friends (src/sync/presence.ts). Off until
+ * asked for, and deliberately not remembered per account: what you listen to
+ * is not something to start broadcasting because you signed in. */
+export const shareListening: Store<boolean> = createStore<boolean>(loadBoolean(SHARE_LISTENING_KEY))
+
+export function setShareListening(on: boolean): void {
+  shareListening.set(on)
+  try {
+    localStorage.setItem(SHARE_LISTENING_KEY, on ? '1' : '0')
+  } catch {
+    /* private mode — the toggle just will not stick */
+  }
+}
+
 export type ThemeMode = 'system' | 'light' | 'dark'
 const THEME_KEY = 'settings:theme'
 /** Tap order for the topbar theme button. */

@@ -11,6 +11,7 @@ import {
   sendFriendRequest,
 } from '../sync/friends'
 import { share } from './share'
+import { setShareListening, shareListening } from './settings'
 import { useStore } from './store'
 
 /** Their Google photo if they have one, their initial if not — same 22px
@@ -81,6 +82,7 @@ export function Friends(): JSX.Element {
   const user = useStore(currentUser)
   const requests = useStore(incomingRequests)
   const list = useStore(friends)
+  const sharing = useStore(shareListening)
 
   if (!user) {
     return (
@@ -134,6 +136,19 @@ export function Friends(): JSX.Element {
             </button>
           </Row>
         ))}
+        <div className="card-row">
+          <span id="share-listening-label">Share what I&apos;m playing</span>
+          <button
+            type="button"
+            className="chip"
+            role="switch"
+            aria-checked={sharing}
+            aria-labelledby="share-listening-label"
+            onClick={() => setShareListening(!sharing)}
+          >
+            {sharing ? 'On' : 'Off'}
+          </button>
+        </div>
         <div className="card-row">
           <span>{list.length === 0 ? 'No friends yet' : 'Add a friend'}</span>
           <button

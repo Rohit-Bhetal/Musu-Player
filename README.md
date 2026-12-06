@@ -131,8 +131,21 @@ record, because neither device may write into the other's subtree. *Remove*
 is one-sided for the same reason — it drops your copy, and they keep theirs
 until they remove you too.
 
-`friendRequests` is the only collection two accounts both touch, so the rules
-that police it are the part worth being careful with:
+### Friends are listening
+
+Settings → Friends → **Share what I'm playing** (off until you turn it on)
+publishes the current song to `presence/{your uid}`, and Home grows a *Friends
+are listening* list of whoever is playing something right now. Tap a row to
+play the same song.
+
+Who can see you is your own friends list: the rule on `presence/{uid}` only
+lets someone read it if *you* keep them in `users/{your uid}/friends`. So
+**Remove** cuts them off immediately and needs nothing from them — and someone
+keeping *you* as a friend grants them nothing. A row goes stale after five
+minutes, because closing the app cannot delete anything.
+
+`friendRequests` and `presence` are the only collections two accounts both
+touch, so the rules that police them are the part worth being careful with:
 
 ```bash
 npm run test:rules   # boots the Firestore emulator, runs firestore.rules.test.ts

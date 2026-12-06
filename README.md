@@ -105,8 +105,10 @@ To turn it on:
 2. **Build → Authentication → Sign-in method** → enable **Google**.
 3. **Build → Firestore Database** → create a database (any region), then
    **Rules** tab → paste in [`firestore.rules`](firestore.rules) → Publish.
-   It scopes every document to `users/{the signed-in user's own uid}`, which is
-   the only thing actually stopping one user from reading another's data.
+   It scopes every document to `users/{the signed-in user's own uid}` apart
+   from `friendRequests` (see Friends below), and is the only thing actually
+   stopping one user from reading another's data. Re-paste it after any edit,
+   and run `npm run test:rules` before you do.
 4. **Project settings → General → Your apps** → add a **Web app** → copy the
    config values into `.env.local` (gitignored; `.env.example` has the keys).
    These values are not secret — they identify the project, not authorize
@@ -116,6 +118,27 @@ To turn it on:
    deployed domain).
 
 Unset entirely, the Account row in Settings just does not appear.
+
+## Friends (optional, needs cloud backup)
+
+Settings → **Friends** → *Share invite link* hands out a link to this app
+carrying your own uid (`?addFriend=…`, plus your name and photo purely so the
+other end can show who is asking — there is no public profile collection to
+look a uid up in, and nothing in those hints is trusted for anything but text
+on screen). Opening that link lands on Settings and *asks* before sending
+anything; accepting makes each side write its own `users/{uid}/friends/{other}`
+record, because neither device may write into the other's subtree.
+
+`friendRequests` is the only collection two accounts both touch, so the rules
+that police it are the part worth being careful with:
+
+```bash
+npm run test:rules   # boots the Firestore emulator, runs firestore.rules.test.ts
+```
+
+That needs a JRE 11+ on `PATH` (`sudo apt install openjdk-21-jre-headless`) —
+the Firestore emulator is a Java process. A plain `npm test` reports the suite
+as *skipped* rather than failing when no emulator is running.
 
 ## Deploy
 

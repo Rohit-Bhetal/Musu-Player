@@ -7,12 +7,14 @@ import { initPlaylists } from './storage/playlists'
 import { initHistory } from './storage/history'
 import { initAuth } from './sync/auth'
 import { initCloudSync } from './sync/cloudSync'
+import { initFriends } from './sync/friends'
 import { initTheme } from './ui/settings'
 import './ui/styles.css'
 
 initTheme() // before first paint, so there is no flash of the system theme
 setupPWA()
 restoreDebugConsole()
+initFriends() // reads ?addFriend= off the URL, which App needs before it first renders
 
 // Local stores finish loading before cloud sync starts — otherwise a pull
 // landing before initPlaylists()/initHistory() finish would have its merge

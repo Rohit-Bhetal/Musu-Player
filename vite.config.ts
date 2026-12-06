@@ -66,6 +66,9 @@ export default defineConfig({
   },
   test: {
     environment: 'node',
-    include: ['src/**/*.test.ts', 'functions/**/*.test.ts'],
+    // firestore.rules.test.ts skips itself unless the Firestore emulator is
+    // up (`npm run test:rules`), so a plain `npm test` reports it as skipped
+    // rather than failing on a machine with no emulator.
+    include: ['src/**/*.test.ts', 'functions/**/*.test.ts', 'firestore.rules.test.ts'],
   },
 })

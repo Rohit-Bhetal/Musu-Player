@@ -3,6 +3,7 @@ import { useState } from 'react'
 import type { Track } from '../source/MusicSource'
 import { player } from '../player'
 import { currentTrackOf } from '../player/PlayerEngine'
+import { pendingInvite } from '../sync/friends'
 import { useStore } from './store'
 import { Library } from './Library'
 import { Search } from './Search'
@@ -16,7 +17,9 @@ import { TabBar, type TabId } from './TabBar'
 import { Toasts } from './Toast'
 
 export function App(): JSX.Element {
-  const [tab, setTab] = useState<TabId>('library')
+  // Opened from an `?addFriend=` link: land on Settings, where the confirm
+  // step lives. initFriends() has already read it off the URL by now.
+  const [tab, setTab] = useState<TabId>(() => (pendingInvite.get() ? 'settings' : 'library'))
   const [expanded, setExpanded] = useState(false)
   // The dock floats over the screen, so only a class can tell the screen how
   // much to keep clear — the mini player adds a second pill when it is there.

@@ -1074,6 +1074,30 @@ h2 {
   text-align: right;
 }
 
+/* A friend row is a .card-row whose label carries a face. The avatar is the
+   topbar's .account-avatar, grown to settle against 17px row text. */
+.friend-name {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.friend-avatar {
+  width: 32px;
+  height: 32px;
+  font-size: 15px;
+}
+
+.friend-actions {
+  display: flex;
+  flex: 0 0 auto;
+  gap: 8px;
+}
+
 /* ------------------------------------------------------- mini player --- */
 
 /* FloatingMiniPlayer: a detached glass capsule above the tab bar, not a strip

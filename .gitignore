@@ -24,6 +24,10 @@ __pycache__/
 # local Claude Code agent state, not part of the app
 .claude/
 
+# Firestore emulator scratch from `npm run test:rules`
+*-debug.log
+.firebase/
+
 # a real YouTube account's session cookies — never committed
 extractor/cookies.txt
 

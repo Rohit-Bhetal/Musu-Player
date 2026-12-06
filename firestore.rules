@@ -1,13 +1,54 @@
 rules_version = '2';
 
 // Paste this into Firebase Console > Firestore Database > Rules (no CLI
-// needed). Every document lives under users/{uid}/..., and a signed-in user
-// may only read or write their own subtree — cloudSync.ts never addresses
-// any other uid, so this is the only thing actually enforcing that.
+// needed). Covered by firestore.rules.test.ts — run `npm run test:rules`
+// before touching anything in here.
 service cloud.firestore {
   match /databases/{database}/documents {
+    // Every per-user document lives under users/{uid}/..., and a signed-in
+    // user may only read or write their own subtree — cloudSync.ts never
+    // addresses any other uid, so this is the only thing actually enforcing
+    // that. The {document=**} wildcard is recursive, so it already covers
+    // the friends/{otherUid} subcollection friends.ts writes: your friend
+    // list is yours alone, and the only way a row lands in it is your own
+    // client writing it after it saw a request of yours reach 'accepted'.
     match /users/{userId}/{document=**} {
       allow read, write: if request.auth != null && request.auth.uid == userId;
+    }
+
+    // The first and only cross-user collection in this app. A friend request
+    // is the single document two uids both touch, so every field that
+    // decides *who* may do *what* is pinned here rather than trusted from
+    // the client: the sender cannot forge `from`, the recipient is the only
+    // one who can answer, and an answer can only ever change `status`.
+    //
+    // fromName/fromPhoto (written by the sender about themselves) and
+    // toName/toPhoto (copied by the sender out of the invite link) are
+    // display-only hints so either side can render a name without a public
+    // profile collection to read — deliberately unconstrained here, and
+    // never trusted for anything but text on screen.
+    match /friendRequests/{requestId} {
+      allow create: if request.auth != null
+                    && request.auth.uid == request.resource.data.from
+                    && request.resource.data.from != request.resource.data.to
+                    && request.resource.data.status == 'pending';
+
+      // Both parties, so the sender can watch for their own answer. Queries
+      // must constrain `from` or `to` to the caller or Firestore rejects
+      // them outright — friends.ts only ever issues those two.
+      allow read, delete: if request.auth != null
+                          && (request.auth.uid == resource.data.from || request.auth.uid == resource.data.to);
+
+      // Recipient only, pending -> accepted/declined, and nothing but
+      // `status` may move. Without the affectedKeys() clause an "accept" tap
+      // could rewrite `from` and hand the sender's friend slot to someone
+      // else; without the old-status check a terminal answer could be
+      // flipped again later, re-firing the other side's accept listener.
+      allow update: if request.auth != null
+                    && request.auth.uid == resource.data.to
+                    && resource.data.status == 'pending'
+                    && request.resource.data.status in ['accepted', 'declined']
+                    && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status']);
     }
   }
 }

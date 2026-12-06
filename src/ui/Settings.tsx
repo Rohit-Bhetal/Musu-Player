@@ -7,6 +7,7 @@ import { diagEvents } from '../diagnostics'
 import { currentUser, signInWithGoogle, signOut } from '../sync/auth'
 import { firebaseConfigured } from '../sync/firebase'
 import { useStore } from './store'
+import { Friends } from './Friends'
 import { hideMiniWhenPaused, setHideMiniWhenPaused } from './settings'
 
 function Value({ label, value }: { label: string; value: string }): JSX.Element {
@@ -168,6 +169,8 @@ export function Settings(): JSX.Element {
         <>
           <h2>Account</h2>
           <Account />
+          <h2>Friends</h2>
+          <Friends />
         </>
       ) : null}
 

@@ -17,28 +17,12 @@ import { player } from '../player'
 import { currentTrackOf } from '../player/PlayerEngine'
 import { useStore } from './store'
 import { Icon, type IconName } from './Icon'
-import { toast } from './toast'
+import { share } from './share'
 import { NewPlaylistForm } from './NewPlaylistForm'
 
-/** The Web Share API opens the OS share sheet; without it (desktop Safari,
- * most non-Chromium desktop browsers), falling back to the clipboard still
- * gets the one thing share is really for — handing someone the song name. */
 export async function shareTrack(track: Track): Promise<void> {
   const text = `${track.title} — ${track.artist}`
-  if (navigator.share) {
-    try {
-      await navigator.share({ title: track.title, text })
-      return
-    } catch (error) {
-      if (error instanceof Error && error.name === 'AbortError') return // user cancelled the sheet
-    }
-  }
-  try {
-    await navigator.clipboard.writeText(text)
-    toast('Copied to clipboard')
-  } catch {
-    toast('Could not share this song')
-  }
+  await share({ title: track.title, text }, text, 'Could not share this song')
 }
 
 interface Action {

@@ -47,6 +47,12 @@ export function FriendsBall({ onPlay }: { onPlay: (queue: Track[], index: number
 
   if (!firebaseConfigured) return null
 
+  // Friends is a signed-in feature, so there is no ball at all when signed
+  // out — the way in is the topbar's Sign in. The one exception is arriving
+  // on someone's `?addFriend=` link: hiding it there would dead-end the link
+  // with no way to accept it.
+  if (!user && !invite) return null
+
   // The face of whoever is playing something, so the ball itself says there is
   // something to look at — falling back to the plain glyph when nobody is.
   const front = listening[0]

@@ -1063,9 +1063,36 @@ h2 {
   letter-spacing: -0.43px;
 }
 
-/* inset separator: iOS starts the rule at the content, not the card edge */
-.card-row + .card-row {
+/* inset separator: iOS starts the rule at the content, not the card edge.
+   A pseudo-element, because a border cannot be inset — the border-top this
+   replaces ran the full width of the card, which is the full-bleed look a
+   native grouped list never has, and the single biggest tell that these
+   rows were not quite right. */
+.card-row + .card-row,
+.friend-entry + .friend-entry,
+.friend-entry + .card-row {
+  position: relative;
+}
+
+.card-row + .card-row::before,
+.friend-entry + .friend-entry::before,
+.friend-entry + .card-row::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto var(--row-inset);
   border-top: 1px solid var(--border);
+  pointer-events: none;
+}
+
+/* A row rendered as a <button> is tappable and has to say so. The press
+   fill is the one .sheet-item already uses — the pattern existed, it just
+   had never been applied to the card list. */
+button.card-row {
+  transition: background var(--dur-fade) ease-in-out;
+}
+
+button.card-row:active {
+  background: var(--fill-3);
 }
 
 .card-row .value {
@@ -1073,6 +1100,11 @@ h2 {
   font-size: 15px;
   letter-spacing: -0.23px;
   text-align: right;
+  /* These are almost all numbers — sizes, counts, clock times — stacked in a
+     right-aligned column where proportional digits visibly fail to line up.
+     Same pattern .scrub-times already used, which was the only place in the
+     stylesheet that had it. */
+  font-variant-numeric: tabular-nums lining-nums;
 }
 
 /* A friend row is a .card-row whose label carries a face. The avatar is the
@@ -1217,10 +1249,6 @@ h2 {
   flex-direction: column;
 }
 
-.friend-entry + .friend-entry,
-.friend-entry + .card-row {
-  border-top: 1px solid var(--border);
-}
 
 .friend-row {
   gap: 12px;
@@ -1284,6 +1312,11 @@ h2 {
   line-height: 16px;
 }
 
+/* a clock counting up once a second — proportional digits make it twitch */
+.friend-profile-time {
+  font-variant-numeric: tabular-nums lining-nums;
+}
+
 .friend-progress {
   display: block;
   height: 3px;
@@ -1333,29 +1366,40 @@ h2 {
    a friend is actually playing. Colour alone never carries it — the row also
    says "paused" in words when it is not animating. */
 .pulse-dot {
+  position: relative;
   flex: 0 0 auto;
   width: 7px;
   height: 7px;
   border-radius: 50%;
   background: var(--accent);
-  box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent) 60%, transparent);
+}
+
+/* The ring is its own element scaling and fading, not an animated box-shadow:
+   a shadow animates on the paint thread and repaints the whole row every
+   frame, while transform and opacity stay on the compositor. */
+.pulse-dot::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: var(--accent);
   animation: pulse-ring 2s ease-out infinite;
 }
 
 @keyframes pulse-ring {
   0% {
-    box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent) 55%, transparent);
+    transform: scale(1);
+    opacity: 0.55;
   }
-  70% {
-    box-shadow: 0 0 0 6px color-mix(in srgb, var(--accent) 0%, transparent);
-  }
+  70%,
   100% {
-    box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent) 0%, transparent);
+    transform: scale(2.8);
+    opacity: 0;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .pulse-dot {
+  .pulse-dot::after {
     animation: none;
   }
 }
@@ -2281,6 +2325,8 @@ button.card-row:disabled {
 .log code {
   color: var(--muted);
   font-size: 11px;
+  /* a column of clock times down the left of the log — they must align */
+  font-variant-numeric: tabular-nums lining-nums;
 }
 
 /* ------------------------------------------------------------ banner --- */

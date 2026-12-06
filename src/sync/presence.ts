@@ -13,6 +13,9 @@ export interface Listening {
   photo: string
   title: string
   artist: string
+  /** '' when they have no cover art, or sent something that is not an https
+   * URL — a blob: URL of their own downloaded copy means nothing to us. */
+  artworkUrl: string
   /** '' when the friend's client sent an id we will not hand to the source. */
   trackId: string
   playing: boolean
@@ -77,6 +80,7 @@ async function publish(): Promise<void> {
           photo: safePhoto(user.photoURL),
           title: track.title,
           artist: track.artist,
+          artworkUrl: safePhoto(track.artworkUrl),
           trackId: track.id,
           playing: state.playing,
           at: serverTimestamp(),
@@ -144,6 +148,7 @@ async function watchFriends(): Promise<void> {
               photo: friend.photo || safePhoto(snap.get('photo') as string),
               title: trimName(snap.get('title') as string),
               artist: trimName(snap.get('artist') as string),
+              artworkUrl: safePhoto(snap.get('artworkUrl') as string),
               trackId: playableTrackId(snap.get('trackId')),
               playing: snap.get('playing') === true,
               at: at.toMillis(),

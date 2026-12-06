@@ -11,7 +11,6 @@ import { useArtworkTint } from './artworkTint'
 import { Icon, type IconName } from './Icon'
 import { homeRows } from './home'
 import { currentUser } from '../sync/auth'
-import { FriendsListening } from './FriendsListening'
 import { TrackRow } from './TrackRow'
 import { NEXT_THEME, setTheme, theme, type ThemeMode } from './settings'
 
@@ -266,8 +265,6 @@ export function Library({
       ) : null}
 
       {!isOnline ? <div className="banner">Offline — showing what is already on this device.</div> : null}
-
-      <FriendsListening onPlay={onPlay} />
 
       {loading ? (
         <HomeSkeleton />

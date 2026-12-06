@@ -35,6 +35,13 @@ const STROKE: Record<string, string[]> = {
     'M12 15l5 6H7z',
   ],
   heart: ['M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.6l-1-1a5.5 5.5 0 0 0-7.8 7.8l1 1L12 21.2l7.8-7.8 1-1a5.5 5.5 0 0 0 0-7.8z'],
+  // two people: a filled-out head-and-shoulders, with a second set behind it
+  friends: [
+    'M10 11.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7z',
+    'M3.5 19.5c0-3.2 2.9-5 6.5-5s6.5 1.8 6.5 5',
+    'M16.2 5.3a3.5 3.5 0 0 1 0 6.7',
+    'M18 14.9c1.7.6 2.9 1.9 2.9 4.1',
+  ],
   // theme button states: light / dark / system (a plain circle, "auto")
   sun: [
     'M12 17a5 5 0 1 0 0-10 5 5 0 0 0 0 10z',

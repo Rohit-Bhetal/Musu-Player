@@ -527,6 +527,17 @@ h2 {
   transform: scale(0.94);
 }
 
+/* Seven tabs is tight on a small phone — at 360px each one gets ~37px of
+   label. Claw back the inter-tab padding before the words start ellipsing;
+   the two longest ("Playlists", "Downloads") still will on the narrowest
+   devices, which is why every tab keeps its icon. */
+@media (max-width: 400px) {
+  .tabbar button {
+    padding-inline: 2px;
+    letter-spacing: -0.2px;
+  }
+}
+
 .tabbar button span {
   max-width: 100%;
   overflow: hidden;
@@ -1100,10 +1111,44 @@ h2 {
 
 /* FriendsListening: the song is the thing you are scanning for, so it takes
    the row's voice and the friend's name drops to the caption underneath. */
+.listening-row {
+  gap: 12px;
+  justify-content: flex-start;
+}
+
+/* The cover art carries the friend's face as a badge, so one glance gives both
+   "what" and "who" without spending a third line on it. */
+.listening-art {
+  position: relative;
+  flex: 0 0 auto;
+  line-height: 0;
+}
+
+.listening-badge {
+  position: absolute;
+  right: -4px;
+  bottom: -4px;
+  width: 22px;
+  height: 22px;
+  font-size: 11px;
+  border: 2px solid var(--bg);
+}
+
 .listening-what {
   display: flex;
   flex-direction: column;
   min-width: 0;
+}
+
+/* A second line inside a .card-row label, for a toggle that needs a sentence
+   of explanation before anyone would feel safe turning it on. */
+.listening-hint {
+  display: block;
+  font-size: 13px;
+  line-height: 17px;
+  letter-spacing: -0.08px;
+  margin-top: 2px;
+  max-width: 30ch;
 }
 
 .listening-track,
@@ -1114,9 +1159,43 @@ h2 {
 }
 
 .listening-who {
+  display: flex;
+  align-items: center;
+  gap: 6px;
   color: var(--muted);
   font-size: 13px;
   letter-spacing: -0.08px;
+}
+
+/* The "live" tell: a small accent dot breathing a soft ring, shown only while
+   a friend is actually playing. Colour alone never carries it — the row also
+   says "paused" in words when it is not animating. */
+.pulse-dot {
+  flex: 0 0 auto;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent) 60%, transparent);
+  animation: pulse-ring 2s ease-out infinite;
+}
+
+@keyframes pulse-ring {
+  0% {
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent) 55%, transparent);
+  }
+  70% {
+    box-shadow: 0 0 0 6px color-mix(in srgb, var(--accent) 0%, transparent);
+  }
+  100% {
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent) 0%, transparent);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pulse-dot {
+    animation: none;
+  }
 }
 
 /* same as .row-main: a row with nothing to play still reads normally, it

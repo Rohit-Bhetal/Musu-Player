@@ -9,6 +9,7 @@ import { Library } from './Library'
 import { Search } from './Search'
 import { Radio } from './Radio'
 import { Playlists } from './Playlists'
+import { Friends } from './Friends'
 import { Downloads } from './Downloads'
 import { Settings } from './Settings'
 import { MiniPlayer } from './MiniPlayer'
@@ -17,9 +18,9 @@ import { TabBar, type TabId } from './TabBar'
 import { Toasts } from './Toast'
 
 export function App(): JSX.Element {
-  // Opened from an `?addFriend=` link: land on Settings, where the confirm
-  // step lives. initFriends() has already read it off the URL by now.
-  const [tab, setTab] = useState<TabId>(() => (pendingInvite.get() ? 'settings' : 'library'))
+  // Opened from an `?addFriend=` link: land on Friends, where the confirm step
+  // lives. initFriends() has already read it off the URL by now.
+  const [tab, setTab] = useState<TabId>(() => (pendingInvite.get() ? 'friends' : 'library'))
   const [expanded, setExpanded] = useState(false)
   // The dock floats over the screen, so only a class can tell the screen how
   // much to keep clear — the mini player adds a second pill when it is there.
@@ -38,6 +39,7 @@ export function App(): JSX.Element {
         {tab === 'search' ? <Search onPlay={onPlay} /> : null}
         {tab === 'radio' ? <Radio onPlay={onPlay} /> : null}
         {tab === 'playlists' ? <Playlists onPlay={onPlay} /> : null}
+        {tab === 'friends' ? <Friends onPlay={onPlay} /> : null}
         {tab === 'downloads' ? <Downloads onPlay={onPlay} /> : null}
         {tab === 'settings' ? <Settings /> : null}
       </main>

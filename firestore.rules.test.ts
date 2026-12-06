@@ -169,6 +169,7 @@ describe.skipIf(!EMULATOR)('firestore.rules', () => {
       await assertSucceeds(getDoc(doc(db(A), 'users', A, 'friends', B)))
       await assertSucceeds(setDoc(doc(db(A), 'users', A, 'friends', C), { name: 'Carol', photo: '' }))
       await assertSucceeds(getDocs(collection(db(A), 'users', A, 'friends')))
+      await assertSucceeds(deleteDoc(doc(db(A), 'users', A, 'friends', B))) // removeFriend()
     })
 
     it('is sealed off from everyone else, the other party included', async () => {

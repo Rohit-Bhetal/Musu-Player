@@ -6,6 +6,7 @@ import {
   incomingRequests,
   inviteUrl,
   pendingInvite,
+  removeFriend,
   respondToRequest,
   sendFriendRequest,
 } from '../sync/friends'
@@ -118,7 +119,20 @@ export function Friends(): JSX.Element {
 
       <div className="card">
         {list.map((friend) => (
-          <Row key={friend.uid} name={friend.name} photo={friend.photo} />
+          <Row key={friend.uid} name={friend.name} photo={friend.photo}>
+            <button
+              type="button"
+              className="chip"
+              aria-label={`Remove ${friend.name || 'this friend'}`}
+              onClick={() => {
+                if (confirm(`Remove ${friend.name || 'this friend'}? They will still have you.`)) {
+                  void removeFriend(friend.uid)
+                }
+              }}
+            >
+              Remove
+            </button>
+          </Row>
         ))}
         <div className="card-row">
           <span>{list.length === 0 ? 'No friends yet' : 'Add a friend'}</span>

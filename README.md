@@ -127,7 +127,9 @@ other end can show who is asking — there is no public profile collection to
 look a uid up in, and nothing in those hints is trusted for anything but text
 on screen). Opening that link lands on Settings and *asks* before sending
 anything; accepting makes each side write its own `users/{uid}/friends/{other}`
-record, because neither device may write into the other's subtree.
+record, because neither device may write into the other's subtree. *Remove*
+is one-sided for the same reason — it drops your copy, and they keep theirs
+until they remove you too.
 
 `friendRequests` is the only collection two accounts both touch, so the rules
 that police it are the part worth being careful with:

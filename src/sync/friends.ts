@@ -78,7 +78,12 @@ export async function sendFriendRequest(invite: Invite): Promise<void> {
       import('firebase/firestore'),
       firestoreDb(),
     ])
-    await addDoc(collection(db, 'friendRequests'), {
+    // Not awaited. Offline, Firestore's cache durably queues the write and
+    // leaves the promise pending until it reaches a server, which would mean
+    // tapping Send on a train did nothing visible at all. The request is
+    // genuinely on its way either way, so report it like every other write in
+    // this app and only surface an error if one actually comes back.
+    void addDoc(collection(db, 'friendRequests'), {
       from: user.uid,
       fromName: trimName(user.displayName),
       fromPhoto: safePhoto(user.photoURL),
@@ -89,6 +94,9 @@ export async function sendFriendRequest(invite: Invite): Promise<void> {
       toPhoto: invite.photo,
       status: 'pending',
       createdAt: serverTimestamp(),
+    }).catch((error: unknown) => {
+      logEvent('friends:request-failed', String(error))
+      toast('Could not send that friend request.')
     })
     toast('Friend request sent.')
     dismissInvite()
@@ -111,20 +119,44 @@ export async function respondToRequest(id: string, status: 'accepted' | 'decline
     // other way round, a failure between the two steps would leave them
     // writing their half of a friendship we never stored — and they delete
     // the request afterwards, so there would be nothing left to retry from.
-    if (status === 'accepted') {
-      await setDoc(doc(db, 'users', user.uid, 'friends', request.from), {
-        name: request.name,
-        photo: request.photo,
-        since: serverTimestamp(),
+    // Chained but not awaited: queued writes keep their order offline, and
+    // the local cache drops the row from the list straight away either way.
+    // The document itself stays until the sender's own listener has acted on
+    // it — deleting here would mean they only ever learn the answer while
+    // both devices happen to be online at the same moment.
+    const own =
+      status === 'accepted'
+        ? setDoc(doc(db, 'users', user.uid, 'friends', request.from), {
+            name: request.name,
+            photo: request.photo,
+            since: serverTimestamp(),
+          })
+        : Promise.resolve()
+    void own
+      .then(() => updateDoc(doc(db, 'friendRequests', id), { status }))
+      .catch((error: unknown) => {
+        logEvent('friends:respond-failed', String(error))
+        toast('Could not answer that friend request.')
       })
-    }
-    await updateDoc(doc(db, 'friendRequests', id), { status })
-    // The document stays until the sender's own listener has acted on it —
-    // deleting here would mean they only ever learn the answer while both
-    // devices happen to be online at the same moment.
   } catch (error) {
     logEvent('friends:respond-failed', String(error))
     toast('Could not answer that friend request.')
+  }
+}
+
+/** Only ever removes *our* side — the rules (rightly) forbid writing into
+ * anyone else's subtree, so they keep us until they remove us too.
+ * shortcut: one-sided unfriend, revisit if this ever grows Cloud Functions. */
+export async function removeFriend(uid: string): Promise<void> {
+  const user = currentUser.get()
+  if (!user) return
+  try {
+    const [{ deleteDoc, doc }, db] = await Promise.all([import('firebase/firestore'), firestoreDb()])
+    void deleteDoc(doc(db, 'users', user.uid, 'friends', uid)).catch((error: unknown) =>
+      logEvent('friends:remove-failed', String(error)),
+    )
+  } catch (error) {
+    logEvent('friends:remove-failed', String(error))
   }
 }
 

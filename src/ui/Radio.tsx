@@ -46,9 +46,15 @@ export function Radio({ onPlay }: { onPlay: (queue: Track[], index: number) => v
           ))}
         </div>
       ) : error ? (
-        <p className="empty">Could not load stations. Pull down to retry.</p>
+        <p className="empty is-error">
+          <Icon name="retry" size={22} />
+          Could not load stations. Pull down to retry.
+        </p>
       ) : stations.length === 0 ? (
-        <p className="empty">{query ? `No stations match “${query}”.` : 'No stations found.'}</p>
+        <p className="empty">
+          <Icon name="radio" size={22} />
+          {query ? `No stations match “${query}”.` : 'No stations found.'}
+        </p>
       ) : (
         <div className="rows" style={{ marginTop: 12 }}>
           {stations.map((station, i) => (

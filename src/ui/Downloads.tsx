@@ -9,6 +9,7 @@ import { online } from '../pwa/pwa'
 import { useStore } from './store'
 import { RowSkeleton, TrackRow } from './TrackRow'
 import { DownloadButton } from './DownloadButton'
+import { Icon } from './Icon'
 
 export function Downloads({ onPlay }: { onPlay: (queue: Track[], index: number) => void }): JSX.Element {
   const records = useStore(downloads)
@@ -67,6 +68,7 @@ export function Downloads({ onPlay }: { onPlay: (queue: Track[], index: number) 
 
       {records.length === 0 ? (
         <p className="empty">
+          <Icon name="download" size={22} />
           Nothing downloaded yet. Tap <b>⋯</b> beside a song, then <b>Download</b>, to keep it on this device.
         </p>
       ) : (

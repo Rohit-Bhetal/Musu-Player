@@ -7,6 +7,7 @@ import { jamMessages, MAX_TEXT, sendMessage } from '../sync/jamChat'
 import { Avatar, AvatarFallback, AvatarGroup, AvatarImage } from '../components/ui/avatar'
 import { PillIndicator } from '../components/kibo-ui/pill'
 import { useStore } from './store'
+import { Icon } from './Icon'
 
 /** The room's thread.
  *
@@ -49,7 +50,10 @@ function JamChat({ myUid, byUid }: { myUid: string; byUid: Map<string, Friend> }
           a pointer; role="log" so arriving lines are announced */}
       <div className="jam-chat" ref={list} role="log" aria-label="Messages" tabIndex={0}>
         {messages.length === 0 ? (
-          <p className="empty">Nobody has said anything yet.</p>
+          <p className="empty">
+            <Icon name="lyrics" size={22} />
+            Nobody has said anything yet.
+          </p>
         ) : (
           messages.map((message, index) => {
             const mine = message.uid === myUid

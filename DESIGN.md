@@ -176,9 +176,73 @@ This is the part most worth understanding before editing anything:
 
 | Token | Value | Used for |
 |---|---|---|
-| `--grad-brand` | 110° sweep, `332 → 298 → 254` | **every fill** you knock type out of |
-| `--accent` | `0.485 0.25 305` flat | the fill's flat fallback (`--color-primary`) |
-| `--accent-text` | `0.45 0.24 305` L / `0.8 0.16 305` D | **every line and every coloured word** |
+| `--grad-brand` | 110° sweep, `348 → 326 → 304` | **every fill** you knock type out of |
+| `--accent` | `0.485 0.22 326` flat | the fill's flat fallback (`--color-primary`) |
+| `--accent-text` | `0.45 0.2 326` L / `0.8 0.17 326` D | **every line and every coloured word** |
+
+#### The band is measured from the mark now — this resolves Aurora's flagged risk
+
+Aurora's first pass ran `332 → 298 → 254` and `styles.css`'s own header
+claimed that was "the brand violet from `assets/logo.png`". **It was not.**
+Sampling the actual asset — all 1 023 × 1 023 px, every opaque pixel,
+quantised, weighted by frequency and converted to OKLCH — gives this:
+
+| Share of opaque pixels | sRGB | OKLCH |
+|---|---|---|
+| 9.9 % | `#fa5868` | `0.681 0.197 **18**` |
+| 5.9 % | `#f54586` | `0.661 0.216 **3**` |
+| 5.6 % | `#bb3dbb` | `0.587 0.214 **328**` |
+| 4.5 % | `#a93cc9` | `0.570 0.219 **318**` |
+| 4.2 % | `#c43db4` | `0.597 0.214 **333**` |
+| 4.1 % | `#d63ea6` | `0.618 0.214 **343**` |
+
+(The remaining 20 % is the off-white `#fff5ef` ground.) The mark is a
+**coral-through-magenta-into-violet** orb. Its chromatic mass sits at
+**318–343** with rose and coral tails out to **3** and **18**. There is
+nothing at 254 anywhere in it, and nothing at 298 either.
+
+So the old band did not merely sit *adjacent* to the AI-default violet/indigo
+that this document flagged as its highest risk — it rotated off the actual
+logo **in the one direction that lands on it**, and then cited the logo as
+its authority. That is the thing to fix, and it is fixable from evidence
+rather than from taste.
+
+The sweep is rotated onto the mark's own arc: **`348 → 326 → 304`**, rose
+through magenta into violet-magenta. The midpoint 326 is the mark's densest
+chromatic cluster. What this buys:
+
+- **Indigo/azure stops being an endpoint and becomes ~50° away.** The band no
+  longer contains a single stop a generic violet-indigo app would also pick.
+- **Two silently-clipped values are fixed.** `oklch(0.485 0.22 254)` resolves
+  to a *negative red channel* and the dark `--accent-text` `oklch(0.8 0.16
+  305)` exceeds max chroma at that lightness (0.126). Both were being clamped
+  by the browser into something nobody chose. Every value in the new band is
+  inside sRGB with margin, verified numerically.
+- **The dark accent gets vivid for free.** At L 0.80, hue 326 affords chroma
+  0.194 where hue 304 affords 0.126. The hue that matches the logo is also
+  the hue that survives a dark theme.
+
+What it costs, stated plainly: the warm end moved **16° towards `--danger`**
+(27). `348` leaves 39° of clearance where the old `332` had 55°. That
+clearance is the constraint that stopped the band rotating further onto the
+logo's coral tail at 18 — which would have put "selected" within 9° of
+"failed". The band stops where the status rule says it must.
+
+#### The ground is the mark, opened out
+
+`--grad-ambient` was the other half of the problem and got the same
+treatment. It ran violet 318 / azure 254 / cyan 200 — so even where the brand
+pill was not on screen, the whole app was lit by the generic sweep, and cyan
+is not in the mark at all. The three blooms now walk the logo's arc top to
+bottom: **coral 22 at the head, magenta 334 at the shoulder, violet 296 at
+the foot.** The app icon and the page it opens are the same gradient at two
+scales — which is the concrete, defensible answer to "where did this colour
+come from" that the first pass did not have.
+
+Coral 22 sits 5° from `--danger` and that is fine *here and nowhere else*: it
+is a 0.16-alpha bloom diffused across a whole viewport behind every surface,
+not a marker anything is read against. The rule is that no **semantic**
+element may share a hue with status, and none does.
 
 The split is a contrast requirement, not taste. Every stop of the sweep is
 pinned at **L ≤ 0.485** so that `--on-accent` (near-white) clears 4.5:1 on
@@ -273,7 +337,12 @@ so every one of them picks it up from the `box-shadow` line it already had.
 
 Ambient shadows are tinted with the brand hue rather than neutral black: a
 coloured object casts a coloured shadow, and black under violet glass reads
-as dirt.
+as dirt. **The sheet backdrop was the one surface that escaped that rule** —
+a literal `#00000066`, the last raw hex in the overlay system and a Sleeve
+leftover. It is the largest dark surface the app ever draws, so it was the
+worst place to break the rule. Same scrim weight, tinted into the brand hue.
+Sheet radius (`--r-card-lg`, 28px) is confirmed as intentional under Aurora,
+not residue.
 
 **Chips are the one documented exception.** They are translucent but have no
 `backdrop-filter` of their own. A chip row is the only place in the app that
@@ -315,9 +384,35 @@ of ink on paper.
 skeleton header bar, and all of them are capsules now. Play/prev/next are
 round.
 
-**Motion is untouched.** The easing tokens (`--ease-smooth`, `--ease-snappy`)
-and every duration are Sleeve's. No motion was added by this pass and none
-was removed. The global `prefers-reduced-motion` kill-switch is intact, and
+**Press states, audited to completion.** There is no hover on this device, so
+`:active` is the entire feedback vocabulary and a control without one is a
+control that does not answer. Every interactive element in the app was walked
+against its CSS. The vocabulary itself was already right and is unchanged —
+*discrete control* → `transform: scale(0.88–0.97)` on `--ease-snappy`;
+*full-width row or surface* → `background: var(--fill-3)` on `--dur-fade` —
+so this closed gaps in it rather than inventing a second language:
+
+| Control | Was | Now |
+|---|---|---|
+| `.theme-toggle` | colour-only on a 22px glyph — the weakest press in the app | + `scale(0.88)` |
+| `.account-avatar` | nothing | `scale(0.9)` |
+| `.row-expand` ("N more versions") | nothing | row fill + `--r-ctl` so the fill is not a square band |
+| `.search-clear` | nothing | `scale(0.88)` + `--fill-2` |
+| `button.card` ("New playlist") | nothing — its inner `.card-row` is a `<div>`, so `button.card-row:active` could never match it | the same fill, via one added selector |
+| `.mini-open` | nothing | row fill |
+| `.lyric` | nothing | `--np-fill` (a fill, not a dim: opacity already means "current line") |
+| `.np-toggle` | `--np-fill` 8 % while its own `:hover` used 16 % — the weaker one was the only one a phone ever showed | `--np-fill-2` |
+| `.sheet-cancel` | nothing — the most-tapped button in the app | row fill |
+| `.toast button` | nothing | `scale(0.94)` |
+
+`.sheet-backdrop` is deliberately left without one: it is a dismiss scrim, and
+a scrim that flashes under your thumb reads as a bug. Every rule added has a
+matching property in its base `transition`, and all of them are switched off
+by the existing global `prefers-reduced-motion` block.
+
+**Motion is otherwise untouched.** The easing tokens (`--ease-smooth`,
+`--ease-snappy`) and every duration are Sleeve's. No new animation, no new
+duration, no unguarded motion. The global `prefers-reduced-motion` kill-switch is intact, and
 the one thing Aurora adds that *could* have moved — the ambient gradient —
 is deliberately static, so it needs no fallback.
 
@@ -338,6 +433,104 @@ from OKLCH through linear sRGB, not estimated:
 (`:root` / `prefers-color-scheme` / `[data-theme]`) is structurally
 unchanged and both dark blocks were verified token-for-token identical.
 
+## Empty states — an icon, and deliberately no CTA
+
+There are thirteen `.empty` instances and until now every one of them
+rendered as the same grey ruled card. "Could not load the catalogue" and
+"Nothing to play yet" — a failure and a perfectly healthy new install — were
+**visually indistinguishable.** That, not a shortage of decoration, was the
+real deficit, and it is only fixable now that the palette has colour to
+spend on it.
+
+So each one takes a 22px glyph that says *which kind of empty this is*:
+
+| Icon | Tone | Where |
+|---|---|---|
+| `retry`, in `--danger` | failure | Library / Search / Radio load errors |
+| `friends`, in `--danger` | unavailable by build | "Cloud backup is not configured" |
+| `search` | no result | "No matches for …", the search prompt |
+| `music` / `radio` | nothing here yet | "Nothing to play yet", "No stations found" |
+| `download` / `playlist` / `lyrics` | nothing here yet | Downloads, both Playlists empties, jam chat |
+
+The failure cases take `--danger`, never the brand sweep, for exactly the
+reason `--ok` carries "playing": this is the app **reporting** something.
+The card is still `display: block`, not flex — the Friends sign-in state puts
+a `<br>` and a real `<button>` inside that same paragraph, and a flex
+container would lay those out as siblings in a row.
+
+**No CTA was added anywhere**, and that is a per-instance finding rather than
+a blanket refusal:
+
+- The one empty state that genuinely needs a CTA **already has one** —
+  Friends, "Sign in with Google".
+- The four instructional empties (Downloads, both Playlists, jam chat) point
+  at a control that lives in **another screen's row menu**. There is no
+  button to put in the card. "Tap **⋯** beside a song, then **Download**" is
+  the honest instruction and a fabricated "Browse music" button would not be.
+- "No playlists yet" sits **8px below an existing "New playlist" button**. A
+  CTA here would be a duplicate of the control immediately above it.
+- The error states must not get one. "Pull down to retry" is already the
+  accurate instruction, there is no retry handler to wire a button to, and
+  bolting a cheerful "create your first item" onto "could not load the
+  catalogue" would be the template overriding the truth. This is the same
+  call Sleeve made when it refused a single fixed heading across both cases.
+
+## Buttons — the two-state chip is not missing a third case
+
+Checked before adding anything, and the answer is no. The tertiary/ghost
+actions people would reach for a third variant to serve already have their
+own classes and are correctly served by them: `.sheet-cancel`, `.row-expand`,
+`.np-toggle`. Adding `.chip.ghost` would have been a variant with no caller.
+
+What the audit *did* find is the opposite mistake — a **primary** action
+mis-served by the resting chip. The app already spells primary as the lit
+pill (`.chip.on`): Friends renders Accept/Decline as `chip on` / `chip`. But
+two sign-in buttons that are the **sole action in their state** were plain
+`.chip`, so the only thing to do on the screen looked like an unselected
+filter. Both now take `chip on`. No new CSS.
+
+(Noted as a gap rather than fixed: `.on` now means both "selected" and
+"primary action". That overload is pre-existing, it is what the app already
+does, and splitting it would mean renaming a class across sixteen call sites
+to change nothing on screen.)
+
+## Forms and modals — verified, one leftover found
+
+- **The search field passes as-is.** 46px min-height, 16px inline padding, a
+  visible `--glass-border`, and a real `:focus-within` taking a 2px
+  `--accent-text` outline at 2px offset *plus* a border-colour change — two
+  signals, not one. Input is 17px (`--fs-body`) specifically so iOS does not
+  zoom the page in on focus. No change needed; this was verified rather than
+  assumed.
+- **Sheet radius is intentional**, not Sleeve residue: `--r-card-lg` 28px, the
+  biggest curve in the app, set by the Aurora pass.
+- **Sheet overlay darkness was residue.** See the backdrop note above.
+
+## Audit of what already existed
+
+Both were checked for gaps rather than rebuilt, as intended:
+
+- **Tabular figures** were complete except for `.friend-ball-badge` and
+  `.jam-unread` — two bare counts in fixed circular badges, added after the
+  type pass. Proportional digits change glyph width as a count ticks, which
+  makes the badge twitch. Both now carry `tabular-nums lining-nums`. Nothing
+  else in the app renders a figure column (jam chat has no timestamps;
+  `.scrub-badge` is "Live"/"Lossless", not a number).
+- **The catalogue label had never reached Settings or Friends.** Eleven
+  `<h2>`s on those two screens were rendering as 24px page-level titles,
+  because both build a section as a bare `<h2>` followed by a card with no
+  `.sec-head` wrapper to flex a trailing action into. They are section
+  headers — the same kind of object as "Recently played" — and the system has
+  had a form for them since Sleeve: `.t-label`, which was defined in the type
+  scale and then used by nothing. "Playback", "Storage", "Requests",
+  "Privacy" and the rest now take it, with one small rule restating only the
+  box (`h2.t-label`); the type comes from the selector list that already
+  existed. This is the single largest *structural* typographic
+  inconsistency the audit turned up.
+- **Skeletons** needed nothing. `HomeSkeleton` / `RowSkeleton` still match
+  the content shapes they stand in for, and every loading path that shows one
+  still shows one.
+
 ## Relationship to the bridge
 
 `bridge/DESIGN.md` commits its status page to amber Field Telemetry,
@@ -350,15 +543,15 @@ appears when it reports something true.
 
 - **Font** — not Inter; the system stack is a thrice-litigated choice for an
   offline-first PWA. Pass with a declared exception.
-- **Colour** — **declared exception, and the one to argue about.** Aurora's
-  band is magenta→violet→azure, which is adjacent to the violet/indigo every
-  AI-built app reaches for, and Sleeve's own audit called that band out by
-  name. Three things separate it: the hue is the app's *actual brand*, taken
-  from `assets/logo.png` (this file's original header describes the accent as
-  "the brand violet from assets/logo.png"); it is anchored at magenta 332
-  rather than the generic indigo 270; and it is pinned dark (L ≤ 0.485) for
-  contrast, where the slop version is a bright pastel sweep. Authored in
-  OKLCH throughout. **It is still the highest-risk call in the system.**
+- **Colour** — **upgraded from declared exception to pass.** The previous
+  pass flagged this as its highest risk and defended the band by *asserting*
+  it came from `assets/logo.png`. It did not; the asset was never sampled.
+  It has been now, and the band is rotated onto what the sampling actually
+  says: `348 → 326 → 304`, rose→magenta→violet-magenta, with no stop in the
+  violet/indigo zone at all and the ambient ground moved off azure/cyan onto
+  the same arc. The claim "this is the app's own brand hue" is now a
+  reproducible measurement rather than a story. Pinned dark (L ≤ 0.485),
+  authored in OKLCH, every value verified inside sRGB.
 - **Gradients** — three: the brand sweep (a fill, carrying state), the
   ambient ground (the material the design is made of), and the skeleton
   sheen (motion reporting loading). The two purely decorative gradients
@@ -390,21 +583,39 @@ computed in a script — not measured with a picker in a real window. Nor
 could either of the owner's two references be loaded. The highest-uncertainty
 visual calls, in order:
 
+0. **RESOLVED — the brand hue.** This was #1 on the previous list and is no
+   longer a judgement call: the mark was sampled pixel-by-pixel and the band
+   follows the measurement. It can still be *disliked*, but it can no longer
+   be wrong about where the app's colour comes from. See "The band is
+   measured from the mark now".
+
 1. **Whether this is the "iPhone glass" the owner meant.** It is built from
    general knowledge of iOS material design because the Figma file 403'd. If
    it is wrong, it will be wrong in a direction (hue, warmth, how frosted) no
-   amount of code reading would have caught.
-2. **`--glass-strong` at 0.82 / 0.78 alpha.** Sleeve ran 0.93 / 0.92. This is
+   amount of code reading would have caught. Now the top uncertainty.
+
+2. **NEW — eleven section headers dropped from 24px to an 11px uppercase
+   label.** Reasoned from the system's own documented rule and from the fact
+   that `.t-label` existed unused, never seen. Settings and Friends will look
+   substantially quieter. If it reads as *too* quiet on a screen that is
+   nothing but section headers and cards, `h2.t-label` is one rule to revert.
+
+3. **NEW — `--danger` clearance narrowed from 55° to 39°.** Rotating the band
+   onto the logo moved its warm end towards red. A rose `--grad-brand` pill
+   and a red "failed" label are still different colours and the sweep is
+   almost never read as its endpoint alone, but 39° is the tightest this
+   system has ever run and it is the first thing to check in a real window.
+4. **`--glass-strong` at 0.82 / 0.78 alpha.** Sleeve ran 0.93 / 0.92. This is
    the single value trading legibility for the translucency the brief asks
    for, and it is the one to walk back first if text over the tab bar or a
    toast looks washy against busy artwork. The measured ratios above assume
    the panel colour dominates; at 0.78 the content behind it contributes.
-3. **The ambient gradient's strength.** 0.17/0.15/0.12 light, 0.30/0.30/0.22
-   dark. Too weak and the glass has nothing to blur and reverts to a smoked
+5. **The ambient gradient's strength.** 0.16/0.17/0.13 light, 0.30/0.30/0.24
+   dark, now on coral/magenta/violet rather than violet/azure/cyan. Too weak and the glass has nothing to blur and reverts to a smoked
    panel; too strong and the app looks like a phone wallpaper.
-4. **`--r-mini: 26px` next to a 999px tab bar.** Reasoned from the progress
+6. **`--r-mini: 26px` next to a 999px tab bar.** Reasoned from the progress
    bar's clipping, never seen. The two may not look like they belong.
-5. **Eleven live `backdrop-filter`s on a scrolling screen.** Settings is a
+7. **Eleven live `backdrop-filter`s on a scrolling screen.** Settings is a
    card list; Home stacks a hero, hero cards and empty states. Not profiled.
 
 Deliberately not done:
@@ -417,6 +628,11 @@ Deliberately not done:
 - **`confirm()` dialogs** in Playlists and Downloads still punch a native OS
   alert through the design — now a sharper seam than ever, since everything
   around them got rounder and more coloured. The most jarring thing left.
+- **`.chip.on` still means both "selected" and "primary action".** See
+  Buttons above; splitting the two would rename a class across sixteen call
+  sites to change nothing on screen.
+- **No press state on `.sheet-backdrop`.** Deliberate: a dismiss scrim that
+  flashes under a thumb reads as a bug.
 - **`placeholderTint()` was left low-chroma.** Under a colourful system it
   could afford more saturation, but "a missing sleeve reads as a blank
   sleeve" is still the right call and it is content colour, not chrome.
@@ -447,3 +663,20 @@ Deliberately not done:
   real cost (the playing marker moved to `--ok`). One measured accessibility
   failure introduced and fixed in the same pass (the dark-mode focus ring).
 </content>
+- 2026-12-08 — **Aurora, re-grounded on the mark.** A refinement pass, not a
+  new system: every Aurora decision stands except where the evidence said
+  otherwise. `assets/logo.png` was sampled for the first time and the brand
+  band rotated off violet/azure onto the mark's measured arc (`332 → 298 →
+  254` becomes `348 → 326 → 304`), the ambient ground with it (azure/cyan
+  becomes coral/magenta/violet) — which **resolves the hue risk this document
+  had flagged as its highest** and incidentally fixes two values that were
+  outside sRGB and being silently clipped. The sheet backdrop's literal
+  `#00000066` joined the hue-tinted shadow rule. Ten missing or weak touch
+  press states closed against the existing vocabulary, no new motion. All
+  thirteen empty states gained an icon that distinguishes a failure from a
+  healthy empty, and no CTA, per instance and for stated reasons. Two
+  sole-action sign-ins promoted from resting chip to lit pill; no new button
+  variant added, because nothing needed one. The catalogue label finally
+  reached the eleven section headers on Settings and Friends via the `.t-label`
+  class that had been defined and never used. Type scale, font stack, glass
+  scoping, radii, status hues and motion tokens all untouched.

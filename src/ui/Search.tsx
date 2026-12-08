@@ -105,12 +105,21 @@ export function Search({ onPlay }: { onPlay: (queue: Track[], index: number) => 
           ))}
         </div>
       ) : error ? (
-        <p className="empty">Could not load that. Search again to retry.</p>
+        <p className="empty is-error">
+          <Icon name="retry" size={22} />
+          Could not load that. Search again to retry.
+        </p>
       ) : tracks.length === 0 && submitted ? (
-        <p className="empty">No matches for “{submitted}”.</p>
+        <p className="empty">
+          <Icon name="search" size={22} />
+          No matches for “{submitted}”.
+        </p>
       ) : tracks.length === 0 ? (
         <>
-          <p className="empty">Search songs, artists, or paste a YouTube link.</p>
+          <p className="empty">
+            <Icon name="search" size={22} />
+            Search songs, artists, or paste a YouTube link.
+          </p>
           {recent.length > 0 ? (
             <div className="chips" style={{ marginTop: 12 }}>
               {recent.map((q) => (

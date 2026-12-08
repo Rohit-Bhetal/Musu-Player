@@ -181,12 +181,12 @@ export function Settings(): JSX.Element {
 
       {firebaseConfigured ? (
         <>
-          <h2>Account</h2>
+          <h2 className="t-label">Account</h2>
           <Account />
         </>
       ) : null}
 
-      <h2>Playback</h2>
+      <h2 className="t-label">Playback</h2>
       <div className="card">
         <div className="card-row">
           <span id="hide-mini-label">Hide mini player when paused</span>
@@ -203,10 +203,10 @@ export function Settings(): JSX.Element {
         </div>
       </div>
 
-      <h2>Storage</h2>
+      <h2 className="t-label">Storage</h2>
       <Storage />
 
-      <h2>Debugging</h2>
+      <h2 className="t-label">Debugging</h2>
       <div className="card">
         <div className="card-row">
           <span id="debug-label">Debug console</span>
@@ -227,17 +227,17 @@ export function Settings(): JSX.Element {
         </div>
       </div>
 
-      <h2>Diagnostics</h2>
+      <h2 className="t-label">Diagnostics</h2>
       <div className="card">
         <Value label="Installed (standalone)" value={isStandalone() ? 'Yes' : 'No — running in Safari'} />
         <Value label="Service worker" value={sw} />
         <Value label="Network" value={isOnline ? 'Online' : 'Offline'} />
       </div>
 
-      <h2>Server health</h2>
+      <h2 className="t-label">Server health</h2>
       <ServerHealth />
 
-      <h2>Player log</h2>
+      <h2 className="t-label">Player log</h2>
       {events.length === 0 ? (
         <p className="muted" style={{ fontSize: 13 }}>
           Nothing yet — play something.

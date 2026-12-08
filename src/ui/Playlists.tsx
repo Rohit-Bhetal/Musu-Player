@@ -99,6 +99,7 @@ function PlaylistDetail({
         </div>
       ) : list.length === 0 ? (
         <p className="empty">
+          <Icon name="playlist" size={22} />
           Nothing in this playlist yet. Tap <b>⋯</b> on any song, then <b>Add to playlist</b>.
         </p>
       ) : (
@@ -180,6 +181,7 @@ export function Playlists({ onPlay }: { onPlay: OnPlay }): JSX.Element {
 
       {lists.length === 0 ? (
         <p className="empty">
+          <Icon name="playlist" size={22} />
           No playlists yet. Make one here, or tap <b>⋯</b> on any song and choose <b>Add to playlist</b>.
         </p>
       ) : (

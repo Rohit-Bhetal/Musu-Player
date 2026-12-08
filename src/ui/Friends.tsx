@@ -24,6 +24,7 @@ import { share } from './share'
 import { setShareListening, shareListening } from './settings'
 import { useStore } from './store'
 import { toast } from './toast'
+import { Icon } from './Icon'
 
 function Avatar({ name, photo }: { name: string; photo: string }): JSX.Element {
   return (
@@ -184,7 +185,7 @@ function Invite(): JSX.Element | null {
 
   return (
     <section>
-      <h2>Friend invite</h2>
+      <h2 className="t-label">Friend invite</h2>
       <div className="card">
         <div className="card-row">
           <span className="friend-name">
@@ -209,7 +210,7 @@ function Invite(): JSX.Element | null {
           ) : (
             <>
               <span>Sign in to answer this</span>
-              <button type="button" className="chip" onClick={() => void signInWithGoogle()}>
+              <button type="button" className="chip on" onClick={() => void signInWithGoogle()}>
                 Sign in
               </button>
             </>
@@ -236,7 +237,10 @@ export function Friends({
   const [openUid, setOpenUid] = useState<string | null>(null)
 
   if (!firebaseConfigured) {
-    return <p className="empty">Cloud backup is not configured for this build, so friends are unavailable.</p>
+    return <p className="empty is-error">
+        <Icon name="friends" size={22} />
+        Cloud backup is not configured for this build, so friends are unavailable.
+      </p>
   }
 
   if (!user) {
@@ -244,9 +248,10 @@ export function Friends({
       <>
         <Invite />
         <p className="empty">
+          <Icon name="friends" size={22} />
           Sign in to add friends and see what they are playing.
           <br />
-          <button type="button" className="chip" style={{ marginTop: 14 }} onClick={() => void signInWithGoogle()}>
+          <button type="button" className="chip on" style={{ marginTop: 14 }} onClick={() => void signInWithGoogle()}>
             Sign in with Google
           </button>
         </p>
@@ -268,7 +273,7 @@ export function Friends({
 
       {requests.length > 0 ? (
         <section>
-          <h2>Requests</h2>
+          <h2 className="t-label">Requests</h2>
           <div className="card">
             {requests.map((request) => (
               <div key={request.id} className="card-row">
@@ -294,7 +299,7 @@ export function Friends({
         </section>
       ) : null}
 
-      <h2>{list.length === 0 ? 'No friends yet' : `Friends · ${list.length}`}</h2>
+      <h2 className="t-label">{list.length === 0 ? 'No friends yet' : `Friends · ${list.length}`}</h2>
       <div className="card">
         {ordered.map((friend) => (
           <FriendRow
@@ -325,7 +330,7 @@ export function Friends({
         </div>
       </div>
 
-      <h2>Privacy</h2>
+      <h2 className="t-label">Privacy</h2>
       <div className="card">
         <div className="card-row">
           <span id="share-listening-label">

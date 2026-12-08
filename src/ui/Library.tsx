@@ -299,9 +299,15 @@ export function Library({
       {loading ? (
         <HomeSkeleton />
       ) : error ? (
-        <p className="empty">Could not load the catalogue. {isOnline ? 'Pull down to retry.' : 'You are offline.'}</p>
+        <p className="empty is-error">
+          <Icon name="retry" size={22} />
+          Could not load the catalogue. {isOnline ? 'Pull down to retry.' : 'You are offline.'}
+        </p>
       ) : rows.length === 0 ? (
-        <p className="empty">Nothing to play yet.</p>
+        <p className="empty">
+          <Icon name="music" size={22} />
+          Nothing to play yet.
+        </p>
       ) : (
         <>
           {rows.map(([title, tracks], i) => {

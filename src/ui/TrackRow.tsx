@@ -83,7 +83,7 @@ export function RowSkeleton(): JSX.Element {
   return (
     <div className="row" aria-hidden="true">
       {/* the loading state is the brand mark, not an empty grey square */}
-      <div className="skel-art" style={{ width: 48, height: 48, borderRadius: 5 }} />
+      <div className="skel-art" style={{ width: 48, height: 48, borderRadius: 'var(--r-art)' }} />
       <span className="row-text">
         <span className="skeleton" style={{ display: 'block', width: '55%', height: 13, marginBottom: 6 }} />
         <span className="skeleton" style={{ display: 'block', width: '35%', height: 11 }} />

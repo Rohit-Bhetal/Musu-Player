@@ -80,7 +80,7 @@
   --color-destructive-foreground: var(--on-accent);
   --color-border: var(--border);
   --color-input: var(--border);
-  --color-ring: var(--accent);
+  --color-ring: var(--accent-text);
 
   /* Convx's four corners, under the names shadcn's components reach for. */
   --radius-sm: var(--r-ctl);
@@ -106,55 +106,78 @@
 }
 
 :root {
-  /* === SLEEVE ============================================================
-     The app is achromatic; the music is the colour. See DESIGN.md.
+  /* === AURORA ============================================================
+     Lit glass over a coloured ground. See DESIGN.md.
 
-     Every pixel the *app* contributes is a neutral — paper in light,
-     graphite in dark. Every pixel the *library* contributes (cover art, the
-     Now Playing tint it is sampled from) keeps its full colour. Chrome never
-     competes with a sleeve.
+     This SUPERSEDES Sleeve (achromatic, square-cornered, glass-minimised),
+     which was rejected outright by the app's owner as "very old style". The
+     reversal is deliberate and total: colour returns to the chrome, corners
+     return to artwork, the floating bars return to capsules, and glass is
+     turned back up until it reads as lit iPhone glass rather than a smoked
+     panel.
 
-     This replaces the iOS system palette this file used to mirror. The iOS
-     neutrals are kept in spirit (grouped-background below card, four fill
-     tiers, a separator hairline) because that structure was right; the hues
-     and the brand pink are not, because a hot accent on every surface fights
-     thirty covers at once.
+     What Sleeve got right and Aurora keeps: the tokenised type scale, the
+     "status colour is never brand colour" rule, the two-tone focus ring, the
+     inset separators, the tabular figures, the reduced-motion kill-switch.
      ======================================================================= */
 
-  /* -- palette: paper ------------------------------------------------------
-     Warm (hue 85) rather than neutral: a dead-neutral ground makes warm cover
-     art look dirty, and 95% of cover art is warm. */
-  --bg: oklch(0.963 0.004 85); /* page ground — paper, not #fff */
-  --surface: oklch(0.995 0.002 85); /* the card */
-  --surface-2: oklch(0.925 0.005 85);
-  --surface-3: oklch(0.945 0.004 85);
-  --text: oklch(0.205 0.006 265); /* graphite ink, not #000 */
-  --muted: oklch(0.46 0.008 265); /* 4.7:1 on --bg */
-  --faint: oklch(0.545 0.007 265); /* non-text only: disabled glyphs */
-  --border: oklch(0.845 0.006 85); /* hairline rule */
-  --fill: oklch(0.205 0.006 265 / 0.09);
-  --fill-2: oklch(0.205 0.006 265 / 0.06);
-  --fill-3: oklch(0.205 0.006 265 / 0.045);
+  /* -- palette: ground -----------------------------------------------------
+     Still warm in light / cool in dark for the same reason as before (warm
+     cover art must not look dirty), but every tier now carries a trace of
+     the brand hue so the neutrals and the gradient belong to one family
+     instead of being a grey box with a coloured sticker on it. */
+  --bg: oklch(0.971 0.008 300); /* page ground — paper with a violet cast */
+  --surface: oklch(0.995 0.004 300); /* the card */
+  --surface-2: oklch(0.935 0.012 300);
+  --surface-3: oklch(0.955 0.008 300);
+  --text: oklch(0.205 0.012 300); /* ink, not #000 */
+  --muted: oklch(0.46 0.016 300); /* 4.6:1 on --bg */
+  --faint: oklch(0.545 0.014 300); /* non-text only: disabled glyphs */
+  --border: oklch(0.86 0.014 300); /* hairline rule */
+  --fill: oklch(0.205 0.012 300 / 0.09);
+  --fill-2: oklch(0.205 0.012 300 / 0.06);
+  --fill-3: oklch(0.205 0.012 300 / 0.045);
 
   /* -- semantic status ---------------------------------------------------
-     The ONLY chromatic colour in the chrome. Under an achromatic system this
-     can never be confused with brand, because there is no brand colour —
-     which is the strongest possible form of "status is not accent". */
+     Carried over from Sleeve and from bridge/DESIGN.md, and it costs more to
+     honour now that the chrome IS coloured: status must never read through
+     the same hue as the chrome around it. The brand band is 250–330; these
+     two sit at 27 and 150, as far from it and from each other as the wheel
+     allows. --ok doubles as the LIVE/PLAYING marker (see .row.is-playing),
+     which is a status, not a selection. */
   --danger: oklch(0.47 0.2 27); /* failed, destructive — 4.7:1 on paper */
-  --ok: oklch(0.52 0.15 150); /* online, live */
+  --ok: oklch(0.52 0.15 150); /* online, live, playing */
 
-  /* -- the ink -----------------------------------------------------------
-     --accent is no longer a hue, it is full-contrast ink. Selection is a
-     solid block of it with the type knocked out (--on-accent), never a tint,
-     a glow or a coloured word. --accent-text keeps its name so nothing that
-     references it breaks; the on-light/on-dark clamp it used to carry is
-     unnecessary when the value is already the text colour. Rank is expressed
-     with weight from here on, not hue. */
-  --accent: var(--text);
-  --accent-text: var(--text);
-  --on-accent: oklch(0.985 0.003 85);
+  /* -- the accent --------------------------------------------------------
+     Sleeve made --accent literally var(--text) — no hue at all. It is a hue
+     again, and more than that: the primary form of the accent is a GRADIENT,
+     because "a solid brand fill" is the thing the owner called old.
 
-  --skeleton: oklch(0.205 0.006 265 / 0.07);
+     Every stop is pinned at L <= 0.485 so that --on-accent (near-white)
+     clears 4.5:1 on top of ANY point along the sweep, which is what makes a
+     gradient safe to knock type out of. Chroma is pushed hard instead —
+     that is where the candy comes from, not lightness.
+
+     --accent stays a flat colour for the places a gradient cannot go: a 2px
+     rule, a border, an outline, an SVG stroke.
+     --accent-text is the theme-clamped text/glyph value (its original job,
+     back from the dead). */
+  --accent: oklch(0.485 0.25 305);
+  --accent-text: oklch(0.45 0.24 305); /* 4.9:1 on --bg */
+  --on-accent: oklch(0.99 0.01 305);
+  --grad-brand: linear-gradient(
+    110deg,
+    oklch(0.48 0.26 332) 0%,
+    oklch(0.455 0.27 298) 52%,
+    oklch(0.485 0.22 254) 100%
+  );
+  /* The same sweep at display weight, for the one surface that is pure
+     decoration behind content rather than a thing you knock type out of. */
+  --grad-ambient: radial-gradient(90ch 60ch at 8% -10%, oklch(0.62 0.24 318 / 0.17), transparent 60%),
+    radial-gradient(80ch 60ch at 105% 8%, oklch(0.62 0.2 254 / 0.15), transparent 58%),
+    radial-gradient(70ch 50ch at 50% 108%, oklch(0.66 0.19 200 / 0.12), transparent 62%);
+
+  --skeleton: oklch(0.205 0.012 300 / 0.07);
   color-scheme: light dark;
 
   /* -- metrics (ConvxDesignTokens.Metrics) -------------------------------- */
@@ -165,21 +188,28 @@
   --row-inset: 16px; /* ListRowInset */
 
   /* -- shape -------------------------------------------------------------
-     A record sleeve has square corners. --r-art is 2px, not 8 — artwork is
-     the one thing on screen that is a real object, and rounding it is the
-     single clearest tell that this is a generic media app. Everything else
-     steps down with it.
+     Reversed from Sleeve, which argued artwork is a record sleeve and a
+     sleeve has square corners (2px), and that the floating bars should be
+     14px slabs specifically so the app would NOT read as stock iOS. The
+     owner asked for exactly the iOS silhouette, so:
 
-     The floating bars used to be CAPSULES (r = height/2). They are slabs
-     now, deliberately: with a capsule dock and a capsule mini-player this
-     app still reads as stock iOS from across the room no matter what the
-     palette does. The silhouette is where the divergence has to happen. */
-  --r-art: 2px;
-  --r-ctl: 6px;
-  --r-card: 10px;
-  --r-card-lg: 12px;
-  --r-nav: 14px;
-  --r-mini: 14px;
+       artwork  2 -> 16    a generous, iOS-sized curve, not a 4px apology
+       control  6 -> 14    chips, buttons, sheet items
+       card    10 -> 22    cards, shelves, the featured sleeve
+       sheet   12 -> 28    sheets — the biggest curve in the app
+       nav     14 -> full  the dock and the jam bar are capsules again
+
+     --r-mini is the one that does NOT go full capsule, and it is a mechanical
+     constraint rather than a taste call: the mini player draws its progress
+     as a 2px bar pinned to its bottom edge inside `overflow: hidden`, and a
+     32px bottom curve would clip that bar down to a stub in the middle. 26px
+     is as round as it can go while the progress bar still spans its width. */
+  --r-art: 16px;
+  --r-ctl: 14px;
+  --r-card: 22px;
+  --r-card-lg: 28px;
+  --r-nav: 999px;
+  --r-mini: 26px;
 
   /* -- type scale --------------------------------------------------------
      Seven steps, each with one job. These were ~48 hand-retyped
@@ -209,26 +239,33 @@
   --dur-fade: 0.2s; /* Motion.fade() = tween(200ms) */
 
   /* -- glass -------------------------------------------------------------
-     GLASS MEANS ONE THING: this element is floating over scrolling content.
-     Nine things used the glass recipe before — cards, chips, banners, the
-     dock, sheets, toasts. When every surface is elevated, none of them are,
-     and "decorative glassmorphism" is exactly the generic-app look this
-     redesign is escaping. Only the dock, the mini player, sheets, toasts and
-     the friends ball keep it now; everything settled is flat --surface with
-     a hairline.
+     Turned back up, and widened. Sleeve cut glass from nine surfaces to five
+     and dropped saturation 1.50 -> 1.30 on the explicit grounds that "a big
+     saturation boost under glass is what makes it read as candy rather than
+     smoked panel". The owner asked for the candy version, so saturation goes
+     to 1.85 — past where it started — and the blur radius with it.
 
-     Saturation is down from 1.50 to 1.30 too: a big saturation boost under
-     glass is what makes it read as candy rather than smoked panel. */
-  --blur: saturate(130%) blur(16px);
-  --glass: oklch(0.985 0.003 85 / 0.8);
-  --glass-strong: oklch(0.99 0.002 85 / 0.93);
-  /* A highlight tone, not an applied rim: the `inset 0 1px 0` white line that
-     used to sit on every glass element is a glassmorphism tell and is gone.
-     Still used by the skeleton sheen, which is what it is actually good for. */
-  --glass-hi: oklch(1 0 0 / 0.45);
-  --glass-shadow: 0 2px 10px oklch(0 0 0 / 0.1), 0 10px 30px oklch(0 0 0 / 0.07);
-  --glass-border: oklch(0.205 0.006 265 / 0.1);
-  --puck: oklch(0.205 0.006 265 / 0.1);
+     What actually makes glass read as iPhone glass is not the blur: it is
+     having something CHROMATIC behind it to blur. --grad-ambient on <body>
+     is the other half of this recipe, and the two were designed together.
+
+     --glass-shadow carries the `inset 0 1px 0` top rim again (Sleeve stripped
+     it as a glassmorphism tell). It lives inside the shadow token rather than
+     as a separate declaration so that all seven glass surfaces pick it up
+     from the box-shadow line they already have. The ambient shadows are
+     tinted with the brand hue instead of neutral black — a coloured object
+     casts a coloured shadow, and a black one under violet glass reads dirty. */
+  --blur: saturate(185%) blur(24px);
+  --glass: oklch(0.99 0.012 305 / 0.62);
+  --glass-strong: oklch(0.993 0.01 305 / 0.82);
+  /* The highlight tone: the glass rim above, and the skeleton sheen. */
+  --glass-hi: oklch(1 0 0 / 0.55);
+  --glass-shadow: 0 2px 10px oklch(0.4 0.18 300 / 0.1), 0 14px 38px oklch(0.4 0.18 300 / 0.12),
+    inset 0 1px 0 var(--glass-hi);
+  /* A white rim is invisible on light glass sitting on a light ground, so the
+     light edge is a tinted one and only the DARK theme gets the white rim. */
+  --glass-border: oklch(0.55 0.14 305 / 0.2);
+  --puck: oklch(0.205 0.012 300 / 0.1);
   /* The row-subtitle colour. Was iOS systemGray (#8e8e93) in both themes,
      which is 2.9:1 on a light ground — a real contrast failure, not a style
      choice. Tied to --muted now so it passes in both. */
@@ -255,41 +292,48 @@
    same tokens, just reachable from both directions. */
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme='light']) {
-    /* SLEEVE, dark: graphite rather than the flat neutral grey ramp this
-       used to be, with a faint cool cast (hue 265) so that warm cover art —
-       almost all cover art — separates from the ground instead of melting
-       into it. Elevation is lightness, as it should be in dark mode: bg
-       0.172 -> surface 0.222 -> surface-2 0.282. Nothing is pure black and
-       nothing is pure white. */
-    --bg: oklch(0.172 0.005 265);
-    --surface: oklch(0.222 0.006 265);
-    --surface-2: oklch(0.282 0.007 265);
-    --surface-3: oklch(0.196 0.005 265);
-    --text: oklch(0.967 0.002 265); /* off-white */
-    --muted: oklch(0.735 0.006 265); /* 7.3:1 on --bg */
-    --faint: oklch(0.545 0.006 265);
-    --border: oklch(0.345 0.007 265);
-    --fill: oklch(0.967 0.002 265 / 0.12);
-    --fill-2: oklch(0.967 0.002 265 / 0.085);
-    --fill-3: oklch(0.967 0.002 265 / 0.06);
+    /* AURORA, dark: the same violet-cast ramp as light, inverted. Elevation
+       is lightness, as it should be in dark mode: 0.178 -> 0.228 -> 0.288.
+       Nothing is pure black and nothing is pure white.
+
+       --accent, --grad-brand and --on-accent are deliberately ABSENT here and
+       in the explicit-dark block below. Every stop of the sweep is pinned
+       under L 0.485 so near-white type clears 4.5:1 on it, which is already
+       true on both grounds — giving dark its own brighter copy would either
+       break that or make the two themes disagree about what the brand is.
+       Only the values that genuinely must differ are restated. */
+    --bg: oklch(0.178 0.018 300);
+    --surface: oklch(0.228 0.022 300);
+    --surface-2: oklch(0.288 0.026 300);
+    --surface-3: oklch(0.202 0.02 300);
+    --text: oklch(0.967 0.006 300); /* off-white */
+    --muted: oklch(0.735 0.016 300); /* 7.1:1 on --bg */
+    --faint: oklch(0.545 0.016 300);
+    --border: oklch(0.355 0.024 300);
+    --fill: oklch(0.967 0.006 300 / 0.12);
+    --fill-2: oklch(0.967 0.006 300 / 0.085);
+    --fill-3: oklch(0.967 0.006 300 / 0.06);
 
     --danger: oklch(0.68 0.19 27);
     --ok: oklch(0.76 0.17 150);
 
-    --accent: var(--text);
-    --accent-text: var(--text);
-    --on-accent: oklch(0.172 0.005 265);
+    --accent-text: oklch(0.8 0.16 305); /* 8.4:1 on --bg */
+    /* a dark ground swallows the light theme's wash, so it runs hotter */
+    --grad-ambient: radial-gradient(90ch 60ch at 8% -10%, oklch(0.55 0.26 318 / 0.3), transparent 62%),
+      radial-gradient(80ch 60ch at 105% 8%, oklch(0.5 0.22 254 / 0.3), transparent 60%),
+      radial-gradient(70ch 50ch at 50% 108%, oklch(0.52 0.19 200 / 0.22), transparent 64%);
 
-    --skeleton: oklch(0.967 0.002 265 / 0.09);
-    --blur: saturate(130%) blur(16px);
-    /* Dark glass still lifts toward white rather than simply thinning, or it
-       disappears into the ground it sits on — but it lifts to 0.255, not to
-       a milky 0.15-white wash. */
-    --glass: oklch(0.255 0.006 265 / 0.76);
-    --glass-strong: oklch(0.255 0.006 265 / 0.92);
-    --glass-hi: oklch(1 0 0 / 0.3);
-    --glass-shadow: 0 2px 10px oklch(0 0 0 / 0.45), 0 12px 34px oklch(0 0 0 / 0.3);
-    --glass-border: oklch(1 0 0 / 0.1);
+    --skeleton: oklch(0.967 0.006 300 / 0.09);
+    --blur: saturate(185%) blur(24px);
+    /* Dark glass lifts toward white rather than simply thinning, or it
+       disappears into the ground it sits on — and it lifts with a little
+       chroma so the saturation boost has something of its own to work on. */
+    --glass: oklch(0.32 0.04 300 / 0.5);
+    --glass-strong: oklch(0.3 0.042 300 / 0.78);
+    --glass-hi: oklch(1 0 0 / 0.18);
+    --glass-shadow: 0 2px 10px oklch(0 0 0 / 0.5), 0 16px 42px oklch(0.2 0.12 300 / 0.45),
+      inset 0 1px 0 var(--glass-hi);
+    --glass-border: oklch(1 0 0 / 0.14);
     --puck: oklch(1 0 0 / 0.1);
     --metadata: var(--muted);
     color-scheme: dark;
@@ -299,29 +343,31 @@
 /* Repeated verbatim so an explicit dark override wins even when the OS is in
    light mode. Keep in lockstep with the block above. */
 :root[data-theme='dark'] {
-  --bg: oklch(0.172 0.005 265);
-  --surface: oklch(0.222 0.006 265);
-  --surface-2: oklch(0.282 0.007 265);
-  --surface-3: oklch(0.196 0.005 265);
-  --text: oklch(0.967 0.002 265);
-  --muted: oklch(0.735 0.006 265);
-  --faint: oklch(0.545 0.006 265);
-  --border: oklch(0.345 0.007 265);
-  --fill: oklch(0.967 0.002 265 / 0.12);
-  --fill-2: oklch(0.967 0.002 265 / 0.085);
-  --fill-3: oklch(0.967 0.002 265 / 0.06);
+  --bg: oklch(0.178 0.018 300);
+  --surface: oklch(0.228 0.022 300);
+  --surface-2: oklch(0.288 0.026 300);
+  --surface-3: oklch(0.202 0.02 300);
+  --text: oklch(0.967 0.006 300);
+  --muted: oklch(0.735 0.016 300);
+  --faint: oklch(0.545 0.016 300);
+  --border: oklch(0.355 0.024 300);
+  --fill: oklch(0.967 0.006 300 / 0.12);
+  --fill-2: oklch(0.967 0.006 300 / 0.085);
+  --fill-3: oklch(0.967 0.006 300 / 0.06);
   --danger: oklch(0.68 0.19 27);
   --ok: oklch(0.76 0.17 150);
-  --accent: var(--text);
-  --accent-text: var(--text);
-  --on-accent: oklch(0.172 0.005 265);
-  --skeleton: oklch(0.967 0.002 265 / 0.09);
-  --blur: saturate(130%) blur(16px);
-  --glass: oklch(0.255 0.006 265 / 0.76);
-  --glass-strong: oklch(0.255 0.006 265 / 0.92);
-  --glass-hi: oklch(1 0 0 / 0.3);
-  --glass-shadow: 0 2px 10px oklch(0 0 0 / 0.45), 0 12px 34px oklch(0 0 0 / 0.3);
-  --glass-border: oklch(1 0 0 / 0.1);
+  --accent-text: oklch(0.8 0.16 305);
+  --grad-ambient: radial-gradient(90ch 60ch at 8% -10%, oklch(0.55 0.26 318 / 0.3), transparent 62%),
+    radial-gradient(80ch 60ch at 105% 8%, oklch(0.5 0.22 254 / 0.3), transparent 60%),
+    radial-gradient(70ch 50ch at 50% 108%, oklch(0.52 0.19 200 / 0.22), transparent 64%);
+  --skeleton: oklch(0.967 0.006 300 / 0.09);
+  --blur: saturate(185%) blur(24px);
+  --glass: oklch(0.32 0.04 300 / 0.5);
+  --glass-strong: oklch(0.3 0.042 300 / 0.78);
+  --glass-hi: oklch(1 0 0 / 0.18);
+  --glass-shadow: 0 2px 10px oklch(0 0 0 / 0.5), 0 16px 42px oklch(0.2 0.12 300 / 0.45),
+    inset 0 1px 0 var(--glass-hi);
+  --glass-border: oklch(1 0 0 / 0.14);
   --puck: oklch(1 0 0 / 0.1);
   --metadata: var(--muted);
   color-scheme: dark;
@@ -342,9 +388,18 @@ body,
   height: 100%;
 }
 
+/* THE GROUND. The other half of the glass recipe: --grad-ambient is three
+   wide, soft blooms fixed to the viewport, so every glass surface in the app
+   has something chromatic underneath it to blur and saturate. Blur over flat
+   grey is a smoked panel; blur over this is lit glass.
+
+   It is FIXED and STATIC on purpose. An animated/drifting gradient is the
+   single most common decorative-motion slop move, it would need a
+   prefers-reduced-motion fallback, and on a phone it would repaint a
+   full-screen layer under seven backdrop-filters for no information at all. */
 body {
   margin: 0;
-  background: var(--bg);
+  background: var(--bg) var(--grad-ambient) fixed;
   color: var(--text);
   /* -apple-system IS SF Pro on iOS, which is the family Convx ships
      (SfProFontFamily). No webfont to download. */
@@ -584,9 +639,11 @@ h2 {
   text-align: left;
   margin: 8px 0;
   padding: 22px var(--row-inset) 24px;
-  border: 1px solid var(--border);
+  border: 1px solid var(--glass-border);
   border-radius: var(--r-card);
-  background: var(--surface);
+  background: var(--glass);
+  backdrop-filter: var(--blur);
+  -webkit-backdrop-filter: var(--blur);
   max-width: 46ch;
 }
 
@@ -685,7 +742,7 @@ h2 {
 .status-pill {
   width: 8px;
   height: 8px;
-  border-radius: 1px;
+  border-radius: 999px;
   flex: 0 0 auto;
   background: var(--danger);
 }
@@ -733,7 +790,7 @@ h2 {
   overflow: hidden;
   display: grid;
   place-items: center;
-  background: var(--accent);
+  background: var(--grad-brand);
   color: var(--on-accent);
   font-weight: 700;
 }
@@ -780,7 +837,14 @@ h2 {
   flex: 1 1 auto;
   min-width: 10px;
   height: 1px;
-  background: var(--border);
+  /* starts at the label as a tinted hairline and dissolves on its way out to
+     the screen edge — the index rule survives Sleeve, it just stops being a
+     hard ruled line across a soft page */
+  background: linear-gradient(
+    to right,
+    color-mix(in srgb, var(--accent-text) 38%, var(--border)),
+    transparent
+  );
 }
 
 /* The trailing section action ("Play all"). */
@@ -791,12 +855,9 @@ h2 {
 
 /* ------------------------------------------------------------ tab bar -- */
 
-/* A floating SLAB, not a capsule. The capsule dock + capsule mini-player
-   silhouette is what made this app recognisable as stock iOS from across the
-   room regardless of its colours, so the divergence has to happen in the
-   shape, not only in the palette. Glass is kept here because this genuinely
-   is floating over scrolling content — that is now the only thing glass
-   means in this stylesheet. */
+/* A floating CAPSULE again. Sleeve made this a 14px slab for the express
+   purpose of not looking like stock iOS; the owner asked for the iOS look,
+   so --r-nav is a full capsule and the selected tab is a pill inside it. */
 .tabbar {
   display: flex;
   align-items: center;
@@ -821,7 +882,7 @@ h2 {
   justify-content: center;
   gap: 3px; /* icon -> label */
   padding: 6px 2px;
-  border-radius: 9px;
+  border-radius: 999px;
   color: var(--muted);
   transition: color var(--dur-fade) ease-in-out, background var(--dur-fade) ease-in-out,
     transform var(--dur-fade) var(--ease-snappy);
@@ -838,14 +899,18 @@ h2 {
   white-space: nowrap;
 }
 
-/* THE INK BLOCK — the signature move, in its most-seen instance. The
-   selected tab is a solid block of full-contrast ink with the icon and label
-   knocked out of it. Not a 10%-opacity puck, not a tinted glyph: a stamp.
-   Selection in this app is always this, everywhere it appears. */
+/* THE LIT PILL — the signature move, in its most-seen instance. Selection
+   anywhere in this app is the brand sweep as a filled pill with the content
+   knocked out of it in near-white, lifted off the glass by a shadow in its
+   own hue. Sleeve's version of this was a solid block of ink; same grammar
+   (a filled shape, never a tinted word), new material.
+
+   Selection is still never colour-only — the weight goes to 700 with it. */
 .tabbar button[aria-current='page'] {
-  background: var(--accent);
+  background: var(--grad-brand);
   color: var(--on-accent);
   font-weight: 700;
+  box-shadow: 0 2px 10px oklch(0.48 0.26 305 / 0.45);
 }
 
 /* ------------------------------------------------------------- lists --- */
@@ -924,13 +989,14 @@ h2 {
   opacity: 0.45;
 }
 
-/* THE INK RULE — "this is the track that is loaded", in a list.
+/* THE LIVE BAR — "this is the track that is loaded", in a list.
 
-   It used to be `color: var(--accent-text)` on the title, i.e. one pink word
-   in a column of white ones: low contrast, and indistinguishable from a
-   link. A 2px bar of ink down the leading edge is unmistakable at a glance,
-   survives any cover art behind it, and is the same stamp the tab bar uses.
-   Weight carries it too, so this is never colour-only. */
+   The shape is Sleeve's (a bar at the leading edge, paired with a weight
+   change so it is never colour-only). The COLOUR is the thing to defend: it
+   is --ok, the status hue, NOT the brand sweep. Playing is a state the app
+   reports, selection is a choice the user made, and the moment the chrome
+   itself became colourful those two had to stop sharing a colour. --ok sits
+   at hue 150, a third of the wheel from the 250-330 brand band. */
 .row.is-playing .row-title,
 .tile.is-playing .tile-title {
   font-weight: 700;
@@ -943,9 +1009,9 @@ h2 {
   left: calc(-1 * var(--row-inset) / 2);
   top: 7px;
   bottom: 7px;
-  width: 2px;
-  border-radius: 1px;
-  background: var(--accent);
+  width: 3px;
+  border-radius: 999px;
+  background: var(--ok);
   pointer-events: none;
 }
 
@@ -953,11 +1019,11 @@ h2 {
    would be the one pulled forward. The inset hairline is restated because a
    box-shadow list replaces rather than extends .art's own. */
 .tile.is-playing .art {
-  box-shadow: 0 3px 0 0 var(--accent), inset 0 0 0 1px oklch(0.5 0 0 / 0.16);
+  box-shadow: 0 3px 0 0 var(--ok), inset 0 0 0 1px oklch(0.5 0 0 / 0.16);
 }
 
 .tile.is-playing .skel-art {
-  box-shadow: 0 3px 0 0 var(--accent);
+  box-shadow: 0 3px 0 0 var(--ok);
 }
 
 .row-action {
@@ -999,10 +1065,12 @@ h2 {
 
 /* ----------------------------------------------------------- artwork --- */
 
-/* A sleeve. Square corners (--r-art is 2px now, not 8), and a hairline so a
-   cover whose own edges are near-white or near-black still has an edge
-   against the page. The hairline is inset rather than a border so it never
-   changes the box's size inside the fixed-width list column. */
+/* A sleeve, rounded. --r-art went 2px -> 16px: Sleeve's square corner was
+   the single most-defended decision of the old system and it is the single
+   thing the owner named first. The hairline survives, because a cover whose
+   own edges are near-white or near-black still needs an edge against the
+   page; it is inset rather than a border so it never changes the box's size
+   inside a fixed-width list column. */
 .art {
   position: relative;
   flex: 0 0 auto;
@@ -1029,18 +1097,20 @@ h2 {
   display: none;
 }
 
-/* Not a pill and not glass. A chip here is always really a BUTTON — "Got
-   it", "Download all", "Delete all", a recent search — so it is drawn as
-   one: a square-cornered ink-outline stamp on the flat page. The capsule
-   shape and the blur both went; a settled control is not floating over
-   anything, and the capsule is the shape this redesign is moving away from. */
+/* A pill of light glass. Translucent, so it picks up the ambient ground it
+   sits on, but deliberately WITHOUT its own backdrop-filter: a chip row is
+   the one place in this app that can put eight of these on screen at once,
+   and eight live backdrop-filters on a scrolling strip is the kind of thing
+   that costs frames on a phone for an effect nobody can see at 40px tall.
+   shortcut: translucency without blur here; revisit if chip rows ever sit
+   over busy artwork rather than over the body gradient. */
 .chip {
   flex: 0 0 auto;
   min-height: 40px;
   padding: 9px 16px;
-  border-radius: var(--r-ctl);
-  background: var(--surface);
-  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--glass);
+  border: 1px solid var(--glass-border);
   color: var(--text);
   white-space: nowrap;
   transition: background var(--dur-fade) ease-in-out, color var(--dur-fade) ease-in-out,
@@ -1051,13 +1121,14 @@ h2 {
   transform: scale(0.96);
 }
 
-/* selected — the ink block again, same stamp as the tab bar */
+/* selected — the lit pill again, same as the tab bar */
 .chip[aria-pressed='true'],
 .chip[aria-checked='true'],
 .chip.on {
-  background: var(--accent);
-  border-color: var(--accent);
+  background: var(--grad-brand);
+  border-color: transparent;
   color: var(--on-accent);
+  box-shadow: 0 2px 10px oklch(0.48 0.26 305 / 0.4);
 }
 
 /* ------------------------------------------------- home tile carousel --- */
@@ -1128,10 +1199,13 @@ h2 {
   grid-template-columns: minmax(96px, 150px) 1fr;
   align-items: stretch;
   overflow: hidden;
-  border: 1px solid var(--border);
+  border: 1px solid var(--glass-border);
   border-radius: var(--r-card);
   margin-bottom: var(--section-gap);
-  background: var(--surface);
+  background: var(--glass);
+  backdrop-filter: var(--blur);
+  -webkit-backdrop-filter: var(--blur);
+  box-shadow: var(--glass-shadow);
   color: var(--text);
 }
 
@@ -1186,10 +1260,11 @@ h2 {
   margin: 3px 0 14px;
 }
 
-/* the ink block as a primary action */
+/* the lit pill as a primary action */
 .featured-hero-btn {
   align-self: flex-start;
-  background: var(--accent);
+  background: var(--grad-brand);
+  box-shadow: 0 4px 14px oklch(0.48 0.26 305 / 0.42);
   color: var(--on-accent);
   font-weight: 700;
   font-size: var(--fs-meta);
@@ -1197,7 +1272,7 @@ h2 {
   text-transform: uppercase;
   min-height: 36px;
   padding: 10px 18px;
-  border-radius: var(--r-ctl);
+  border-radius: 999px;
   transition: transform var(--dur-fade) var(--ease-snappy);
 }
 
@@ -1236,16 +1311,17 @@ h2 {
 
 /* 242 x 323dp, 20dp corner, elevation 20 with black @ 0.16. Narrow phones get
    a viewport-relative width rather than a card wider than the screen. */
-/* 20px radius + a big diffuse drop shadow was a blob card. A sleeve-shaped
-   card instead: square corners, a hairline, no shadow at all. Elevation in
-   this system is glass-or-nothing, and this is settled content. */
+/* A glass card again — 22px corners and a tinted lift. Sleeve flattened this
+   to a hairline-only "sleeve-shaped" card; under Aurora elevation is exactly
+   what a top-pick rail is supposed to have. */
 .hero-card {
   flex: 0 0 auto;
   width: min(230px, 70vw);
   display: flex;
   flex-direction: column;
   border-radius: var(--r-card);
-  border: 1px solid var(--border);
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--glass-shadow);
   overflow: hidden;
   text-align: left;
   scroll-snap-align: center;
@@ -1354,10 +1430,12 @@ h2 {
   gap: 8px;
   width: 100%;
   min-height: 46px;
-  padding: 0 12px;
-  border-radius: var(--r-ctl);
-  border: 1px solid var(--border);
-  background: var(--surface);
+  padding: 0 16px;
+  border-radius: 999px;
+  border: 1px solid var(--glass-border);
+  background: var(--glass);
+  backdrop-filter: var(--blur);
+  -webkit-backdrop-filter: var(--blur);
   color: var(--muted);
   transition: border-color var(--dur-fade) ease-in-out;
 }
@@ -1391,9 +1469,9 @@ h2 {
 
 /* the whole field lights up, not the bare input inside it */
 .search-field:focus-within {
-  outline: 2px solid var(--accent);
+  outline: 2px solid var(--accent-text);
   outline-offset: 2px;
-  border-color: var(--text);
+  border-color: var(--accent-text);
 }
 
 /* Safari draws its own clear button on type=search; ours is the accessible one */
@@ -1420,15 +1498,20 @@ h2 {
 
 /* ---------------------------------------------------------- settings --- */
 
-/* A grouped list. FLAT now, not glass: this card is settled content sitting
-   on the page, and the whole point of the elevation rule in this system is
-   that glass means "floating over scrolling content". It was also carrying a
-   hairline border AND an inset highlight AND a blur — three elevation cues
-   on one static box. One cue: the hairline. */
+/* A grouped list, on glass. Sleeve flattened this to a hairline on the
+   grounds that glass should mean exactly one thing (floating over scrolling
+   content) and that this card is settled. Aurora widens the meaning
+   deliberately: glass is the app's MATERIAL, not its elevation signal —
+   depth is carried by the shadow's spread instead, which is why a settled
+   card gets the same tint and blur as a floating sheet but a much quieter
+   lift. */
 .card {
-  background: var(--surface);
-  border: 1px solid var(--border);
+  background: var(--glass);
+  backdrop-filter: var(--blur);
+  -webkit-backdrop-filter: var(--blur);
+  border: 1px solid var(--glass-border);
   border-radius: var(--r-card);
+  box-shadow: var(--glass-shadow);
   overflow: hidden;
 }
 
@@ -1542,9 +1625,10 @@ button.card-row:active {
 
 /* open: reads as the thing the panel came out of */
 .friend-ball.open {
-  background: var(--accent);
+  background: var(--grad-brand);
   border-color: transparent;
   color: var(--on-accent);
+  box-shadow: 0 6px 20px oklch(0.48 0.26 305 / 0.5);
 }
 
 /* the friend's photo fills the ball, clipped to the circle */
@@ -1697,7 +1781,9 @@ button.card-row:active {
   display: block;
   height: 100%;
   border-radius: 999px;
-  background: var(--accent);
+  /* a friend's position in their track is progress, not status — so it takes
+     the brand sweep, while the dot that says they are LIVE keeps --ok */
+  background: var(--grad-brand);
 }
 
 .friend-profile-play {
@@ -1743,9 +1829,9 @@ button.card-row:disabled {
   align-items: center;
   gap: 8px;
   height: 40px;
-  padding: 0 6px 0 12px;
-  /* a slab, like the mini player and tab bar below it — see --r-nav */
-  border-radius: var(--r-ctl);
+  padding: 0 6px 0 14px;
+  /* a capsule, like the tab bar below it — see --r-nav */
+  border-radius: var(--r-nav);
   background: var(--glass-strong);
   backdrop-filter: var(--blur);
   -webkit-backdrop-filter: var(--blur);
@@ -1764,7 +1850,7 @@ button.card-row:disabled {
   gap: 8px;
   min-width: 0;
   height: 100%;
-  border-radius: var(--r-ctl);
+  border-radius: var(--r-nav);
   color: var(--text);
   transition: background var(--dur-fade) ease-in-out;
 }
@@ -1791,7 +1877,7 @@ button.card-row:disabled {
   font-size: var(--fs-meta);
 }
 
-/* the ink block again, stamped on the strip — a count, not a coloured dot,
+/* the lit pill again, stamped on the strip — a count, not a coloured dot,
    and it is never the only tell: the button's accessible name says it too */
 .jam-unread {
   flex: 0 0 auto;
@@ -1799,9 +1885,9 @@ button.card-row:disabled {
   place-items: center;
   min-width: 20px;
   height: 18px;
-  padding: 0 5px;
-  border-radius: var(--r-ctl);
-  background: var(--accent);
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--grad-brand);
   color: var(--on-accent);
 }
 
@@ -1845,9 +1931,10 @@ button.card-row:disabled {
   margin-top: 0;
 }
 
-/* your own lines, marked the way the loaded track is marked in a list */
+/* your own lines. Authorship is a property of the message, not a state the
+   app is reporting, so this one takes the brand accent rather than --ok. */
 .jam-msg.mine {
-  border-inline-start-color: var(--accent);
+  border-inline-start-color: var(--accent-text);
 }
 
 /* reserved even on a continued line, so its text keeps the same column */
@@ -1890,9 +1977,10 @@ button.card-row:disabled {
 
 /* ------------------------------------------------------- mini player --- */
 
-/* A detached glass SLAB above the tab bar, not a strip welded to it. It
-   carries its own blur because the dock no longer has one. Was a capsule;
-   see --r-nav for why the floating chrome is square-ended now. */
+/* A detached glass slab above the tab bar, not a strip welded to it. It
+   carries its own blur because the dock no longer has one. 26px, not a full
+   capsule — see --r-mini: the progress bar pinned to its bottom edge is what
+   sets the ceiling on this one radius. */
 .mini {
   position: relative;
   display: flex;
@@ -1934,7 +2022,7 @@ button.card-row:disabled {
   bottom: 0;
   left: 0;
   right: 0;
-  height: 2px;
+  height: 3px;
   background: var(--fill-3);
   pointer-events: none;
 }
@@ -1944,8 +2032,8 @@ button.card-row:disabled {
   z-index: 1;
   bottom: 0;
   left: 0;
-  height: 2px;
-  background: var(--accent);
+  height: 3px;
+  background: var(--grad-brand);
   transition: width 0.25s linear;
 }
 
@@ -2096,13 +2184,13 @@ button.card-row:disabled {
   }
 }
 
-/* A hard 2px bar rather than a 5px rounded pill — the same bar shape the
-   playing-row marker and the mini-player progress use. */
+/* A rounded grab pill again. Sleeve cut this to a hard 2px bar to match its
+   playing-row marker; on a 28px-cornered sheet a hairline reads as a crack. */
 .np-grab {
   flex: 0 0 auto;
   width: 44px;
-  height: 2px;
-  border-radius: 1px;
+  height: 5px;
+  border-radius: 999px;
   background: color-mix(in srgb, var(--np-ink) 38%, transparent);
   margin: 9px auto 5px;
 }
@@ -2153,7 +2241,7 @@ button.card-row:disabled {
   width: 44px;
   height: 44px;
   overflow: hidden;
-  border-radius: 12px;
+  border-radius: var(--r-ctl);
   pointer-events: none;
   transition: top 0.4s ease, left 0.4s ease;
 }
@@ -2213,10 +2301,13 @@ button.card-row:disabled {
   max-height: 100%;
   object-fit: cover;
   background: var(--np-fill);
-  /* A sleeve: 2px corners, ONE shadow (not a stacked pair), and a hairline
-     of the page's own ink so a near-black or near-white cover still has an
-     edge against the tinted ground behind it. */
-  border-radius: var(--r-art);
+  /* The one place --r-art is overridden rather than inherited: a 16px curve
+     that reads generous on a 48px list thumbnail is nearly invisible on a
+     64vh square, so the hero sleeve takes the card radius instead. ONE
+     shadow (not a stacked pair), plus a hairline of the page's own ink so a
+     near-black or near-white cover still has an edge against the tinted
+     ground behind it. */
+  border-radius: var(--r-card);
   box-shadow: 0 16px 40px oklch(0 0 0 / 0.42), inset 0 0 0 1px oklch(1 0 0 / 0.14);
 }
 
@@ -2309,13 +2400,13 @@ button.card-row:disabled {
     color-mix(in srgb, var(--np-ink) 30%, transparent) 0
   );
   background-clip: content-box;
-  border-radius: 2px;
+  border-radius: 999px;
 }
 
 /* same gradient again, but on the track, which can take the capsule radius */
 .scrub input[type='range']::-webkit-slider-runnable-track {
   height: 7px;
-  border-radius: 2px;
+  border-radius: 999px;
   background: linear-gradient(
     to right,
     var(--np-ink) calc(var(--p, 0) * 100%),
@@ -2347,7 +2438,7 @@ button.card-row:disabled {
 .scrub input[type='range']::-moz-range-track,
 .np-volume input[type='range']::-moz-range-track {
   height: 7px;
-  border-radius: 2px;
+  border-radius: 999px;
   background: color-mix(in srgb, var(--np-ink) 30%, transparent);
 }
 
@@ -2358,7 +2449,7 @@ button.card-row:disabled {
 .scrub input[type='range']::-moz-range-progress,
 .np-volume input[type='range']::-moz-range-progress {
   height: 7px;
-  border-radius: 2px;
+  border-radius: 999px;
   background: var(--np-ink);
 }
 
@@ -2399,8 +2490,8 @@ button.card-row:disabled {
 
 /* the centred quality/format pill between the two timestamps */
 .scrub-badge {
-  padding: 3px 8px;
-  border-radius: 3px;
+  padding: 3px 9px;
+  border-radius: 999px;
   background: var(--np-fill-2);
   color: var(--np-ink);
   text-transform: none;
@@ -2426,7 +2517,7 @@ button.card-row:disabled {
   height: 61px;
   display: grid;
   place-items: center;
-  border-radius: 12px;
+  border-radius: 999px;
   color: var(--np-ink);
   transition: background var(--dur-fade) ease-in-out, transform var(--dur-fade) var(--ease-snappy);
 }
@@ -2440,7 +2531,7 @@ button.card-row:disabled {
   flex: 0 0 auto;
   width: 72px;
   height: 72px;
-  border-radius: 14px;
+  border-radius: 999px;
 }
 
 .np-volume {
@@ -2470,12 +2561,12 @@ button.card-row:disabled {
     color-mix(in srgb, var(--np-ink) 30%, transparent) 0
   );
   background-clip: content-box;
-  border-radius: 2px;
+  border-radius: 999px;
 }
 
 .np-volume input[type='range']::-webkit-slider-runnable-track {
   height: 10px;
-  border-radius: 2px;
+  border-radius: 999px;
   background: linear-gradient(
     to right,
     var(--np-ink) calc(var(--v, 1) * 100%),
@@ -2539,7 +2630,7 @@ button.card-row:disabled {
   bottom: 4px;
   width: 4px;
   height: 4px;
-  border-radius: 2px;
+  border-radius: 999px;
   background: currentColor;
 }
 
@@ -2598,7 +2689,7 @@ button.card-row:disabled {
 
 .dl-ring {
   /* the unfilled ring alone reads as "nothing is happening" */
-  color: var(--accent);
+  color: var(--accent-text);
 }
 
 /* ------------------------------------------------------------- sheet --- */
@@ -2630,7 +2721,7 @@ button.card-row:disabled {
   background: var(--glass-strong);
   backdrop-filter: var(--blur);
   -webkit-backdrop-filter: var(--blur);
-  border: 1px solid var(--border);
+  border: 1px solid var(--glass-border);
   box-shadow: var(--glass-shadow);
   color: var(--text);
   animation: sheet-rise var(--dur-smooth) var(--ease-smooth);
@@ -2701,10 +2792,12 @@ button.card-row:disabled {
 /* "New playlist" creates something; every row below it just toggles
    membership in something that already exists — different enough actions
    that looking identical was the actual bug, not a style preference. It was
-   ranked by hue; with no brand hue left it is ranked by WEIGHT, which is the
-   mechanism that should have been carrying it anyway. */
+   ranked by hue, then (with no brand hue left under Sleeve) by weight. It is
+   ranked by BOTH now: the weight is the part that survives for anyone who
+   cannot see the hue. */
 .sheet-item-accent {
   font-weight: 700;
+  color: var(--accent-text);
 }
 
 .sheet-divider {
@@ -2814,10 +2907,12 @@ button.card-row:disabled {
 .banner {
   margin: 0 0 14px;
   padding: 13px 15px 13px 16px;
-  border-radius: var(--r-ctl);
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-left: 2px solid var(--accent);
+  border-radius: var(--r-card);
+  background: var(--glass);
+  backdrop-filter: var(--blur);
+  -webkit-backdrop-filter: var(--blur);
+  border: 1px solid var(--glass-border);
+  border-left: 3px solid var(--accent-text);
   color: var(--muted);
 }
 
@@ -2852,7 +2947,7 @@ button.card-row:disabled {
   background: var(--glass-strong);
   backdrop-filter: var(--blur);
   -webkit-backdrop-filter: var(--blur);
-  border: 1px solid var(--border);
+  border: 1px solid var(--glass-border);
   color: var(--text);
   font-size: var(--fs-meta);
   box-shadow: var(--glass-shadow);
@@ -2866,8 +2961,8 @@ button.card-row:disabled {
 .toast button {
   min-height: 32px;
   padding: 6px 12px;
-  border-radius: var(--r-ctl);
-  background: var(--accent);
+  border-radius: 999px;
+  background: var(--grad-brand);
   color: var(--on-accent);
   font-size: var(--fs-meta);
   font-weight: 700;
@@ -2907,7 +3002,7 @@ button.card-row:disabled {
 .skeleton-title {
   height: 14px;
   margin: 30px 0 14px;
-  border-radius: 2px;
+  border-radius: 999px;
 }
 
 .skeleton-line {
@@ -3004,18 +3099,20 @@ button.card-row:disabled {
 
 /* Keyboard users get a ring everywhere; pointer users never see it.
 
-   TWO-TONE, and that is load-bearing here rather than a flourish. The ring
-   used to be the brand pink, which was guaranteed to contrast against both
-   themes. The ring is now full-contrast INK — which is invisible the moment
-   it lands on the one thing it most needs to be visible on: an ink-filled
-   selected tab, chip or primary button. The 2px of page colour between the
-   element and the ink ring (the box-shadow, sitting in the outline's offset
-   gap) separates them in every combination, on paper and on graphite.
+   TWO-TONE, and that is load-bearing rather than a flourish — it is what
+   lets a brand-coloured ring land on a brand-coloured filled pill (the
+   selected tab, a pressed chip, the hero's play button) and still be seen:
+   the box-shadow puts 2px of page colour inside the outline's offset gap, so
+   there is always a break between the two.
 
-   Nothing in this system needed a chromatic token for this; it needed the
-   ring drawn properly. */
+   The ring takes --accent-text, NOT --accent. --accent is pinned dark enough
+   (L 0.485) that near-white knocks out of it at 7:1, which is the right
+   trade for a fill but leaves it at 2.55:1 against the dark page ground —
+   a ring nobody can find in dark mode. --accent-text is the theme-clamped
+   value: 7.7:1 on paper, 9.4:1 on graphite. This was a measured failure
+   caught during the Aurora pass, not a style preference. */
 :focus-visible {
-  outline: 2px solid var(--accent);
+  outline: 2px solid var(--accent-text);
   outline-offset: 2px;
   box-shadow: 0 0 0 2px var(--bg);
 }

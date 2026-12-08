@@ -64,7 +64,7 @@ function Profile({
 
   return (
     <div className="friend-profile">
-      <Artwork src={now.artworkUrl} size={56} alt="" radius={8} seed={now.uid} />
+      <Artwork src={now.artworkUrl} size={56} alt="" seed={now.uid} />
 
       <div className="friend-profile-main">
         <span className="friend-profile-track">{now.title}</span>

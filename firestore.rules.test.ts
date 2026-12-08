@@ -5,7 +5,20 @@ import {
   initializeTestEnvironment,
   type RulesTestEnvironment,
 } from '@firebase/rules-unit-testing'
-import { collection, doc, getDoc, getDocs, query, setDoc, deleteDoc, updateDoc, where } from 'firebase/firestore'
+import {
+  collection,
+  doc,
+  getDoc,
+  getDocs,
+  limitToLast,
+  orderBy,
+  query,
+  serverTimestamp,
+  setDoc,
+  deleteDoc,
+  updateDoc,
+  where,
+} from 'firebase/firestore'
 import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest'
 
 // `npm run test:rules` boots the Firestore emulator and sets this. A plain
@@ -408,6 +421,151 @@ describe.skipIf(!EMULATOR)('firestore.rules', () => {
         await assertFails(deleteDoc(doc(db(B), 'jams', JAM)))
         await assertFails(deleteDoc(doc(db(C), 'jams', JAM)))
         await assertSucceeds(deleteDoc(doc(db(A), 'jams', JAM)))
+      })
+    })
+
+    // The thread hangs off one jam whose id the reader already has, so unlike
+    // a friend-scoped comment feed its listing is scoped to a single parent
+    // path and the membership get() is constant across the result set. These
+    // cases are what proves that, rather than it being an argument on paper.
+    describe('chatting in one', () => {
+      const MESSAGE = 'm1'
+
+      const message = (over: Record<string, unknown> = {}) => ({
+        uid: B,
+        name: 'Bob',
+        photo: 'https://example/bob.jpg',
+        text: 'this one goes hard',
+        createdAt: serverTimestamp(),
+        ...over,
+      })
+
+      const messages = (uid: string | null, id = JAM) => collection(db(uid), 'jams', id, 'messages')
+
+      /** Plants a message past the rules, for the cases that need one to
+       * already exist. Its createdAt is a real stamp, not a sentinel. */
+      const seedMessage = (over: Record<string, unknown> = {}, id = MESSAGE) =>
+        env.withSecurityRulesDisabled(async (ctx) => {
+          await setDoc(doc(ctx.firestore(), 'jams', JAM, 'messages', id), {
+            ...message({ createdAt: new Date() }),
+            ...over,
+          })
+        })
+
+      beforeEach(() => seedJam())
+
+      it('lets anyone in the room post', async () => {
+        await assertSucceeds(setDoc(doc(messages(A), MESSAGE), message({ uid: A, name: 'Alice' })))
+        await assertSucceeds(setDoc(doc(messages(B), 'm2'), message()))
+      })
+
+      it('refuses a message from outside the room', async () => {
+        await assertFails(setDoc(doc(messages(C), MESSAGE), message({ uid: C })))
+        await assertFails(setDoc(doc(messages(null), MESSAGE), message({ uid: C })))
+      })
+
+      it('refuses posting under someone else\'s name', async () => {
+        await assertFails(setDoc(doc(messages(B), MESSAGE), message({ uid: A })))
+      })
+
+      it('refuses text that is empty, oversized or not a string', async () => {
+        await assertSucceeds(setDoc(doc(messages(B), 'ok'), message({ text: 'x'.repeat(500) })))
+        await assertFails(setDoc(doc(messages(B), 'long'), message({ text: 'x'.repeat(501) })))
+        await assertFails(setDoc(doc(messages(B), 'empty'), message({ text: '' })))
+        await assertFails(setDoc(doc(messages(B), 'nan'), message({ text: 42 })))
+        await assertFails(setDoc(doc(messages(B), 'none'), message({ text: null })))
+      })
+
+      // What size() counts decides whether jamChat.ts's own cap can agree
+      // with this one, and the two disagreeing would mean a message the
+      // composer accepted being rejected by the server. Measured here, not
+      // assumed: 250 of these is 1000 UTF-8 bytes and passes, 300 is 600
+      // UTF-16 units and does not — so size() is UTF-16 units, exactly what
+      // a JS .length and .slice() count, and a plain slice is the right cap.
+      it('counts a multi-byte character the way a JS slice does', async () => {
+        await assertSucceeds(setDoc(doc(messages(B), 'emoji'), message({ text: '🎧'.repeat(250) })))
+        await assertFails(setDoc(doc(messages(B), 'crowd'), message({ text: '🎧'.repeat(300) })))
+      })
+
+      // A message is one of fifty a live listener pushes to everyone in the
+      // room, so an unbounded field is bandwidth every member pays for. The
+      // key set is closed for the same reason — capping name and photo would
+      // mean nothing if a sender could just attach a megabyte of `notes`.
+      it('refuses a field nobody asked for, or a bounded one gone unbounded', async () => {
+        await assertFails(setDoc(doc(messages(B), 'extra'), message({ notes: 'x'.repeat(900) })))
+        await assertFails(setDoc(doc(messages(B), 'noname'), message({ name: 'B'.repeat(201) })))
+        await assertFails(setDoc(doc(messages(B), 'nophoto'), message({ photo: 'h'.repeat(2049) })))
+        await assertFails(setDoc(doc(messages(B), 'typed'), message({ name: 42 })))
+      })
+
+      // The empty strings trimName()/safePhoto() produce for an account with
+      // no display name or picture still have to be postable.
+      it('accepts a sender with no name and no picture', async () => {
+        await assertSucceeds(setDoc(doc(messages(B), 'bare'), message({ name: '', photo: '' })))
+      })
+
+      // Without this the sender picks the sort key, so a message can be
+      // backdated into the middle of the thread or pinned to the end of it.
+      it('refuses a timestamp the sender chose', async () => {
+        await assertFails(setDoc(doc(messages(B), 'dated'), message({ createdAt: new Date(0) })))
+        await assertFails(setDoc(doc(messages(B), 'none'), message({ createdAt: null })))
+      })
+
+      it('is readable, one message and as a thread, by everyone in the room', async () => {
+        await seedMessage()
+        await assertSucceeds(getDoc(doc(messages(A), MESSAGE)))
+        // The exact query jamChat.ts issues.
+        await assertSucceeds(getDocs(query(messages(A), orderBy('createdAt'), limitToLast(50))))
+        await assertSucceeds(getDocs(query(messages(B), orderBy('createdAt'), limitToLast(50))))
+        await assertSucceeds(getDocs(messages(B)))
+      })
+
+      it('is invisible to everyone else', async () => {
+        await seedMessage()
+        await assertFails(getDoc(doc(messages(C), MESSAGE)))
+        await assertFails(getDocs(query(messages(C), orderBy('createdAt'), limitToLast(50))))
+        await assertFails(getDoc(doc(messages(null), MESSAGE)))
+      })
+
+      it('cannot be edited once posted, by anyone', async () => {
+        await seedMessage()
+        await assertFails(updateDoc(doc(messages(B), MESSAGE), { text: 'something else' }))
+        await assertFails(updateDoc(doc(messages(A), MESSAGE), { text: 'something else' }))
+        await assertFails(setDoc(doc(messages(B), MESSAGE), message({ text: 'overwritten' })))
+      })
+
+      it('can be taken back only by whoever said it', async () => {
+        await seedMessage()
+        await assertFails(deleteDoc(doc(messages(A), MESSAGE))) // the host, but not the author
+        await assertFails(deleteDoc(doc(messages(C), MESSAGE)))
+        await assertSucceeds(deleteDoc(doc(messages(B), MESSAGE)))
+      })
+
+      // Firestore does not cascade-delete subcollections, so the messages
+      // outlive the room. The membership get() has nothing left to resolve
+      // against, which seals the thread rather than leaving it open.
+      describe('once the host ends the jam', () => {
+        beforeEach(async () => {
+          await seedMessage()
+          await env.withSecurityRulesDisabled(async (ctx) => {
+            await deleteDoc(doc(ctx.firestore(), 'jams', JAM))
+          })
+        })
+
+        it('is sealed: nobody can read it or add to it, not even the host', async () => {
+          await assertFails(getDoc(doc(messages(A), MESSAGE)))
+          await assertFails(getDoc(doc(messages(B), MESSAGE)))
+          await assertFails(getDocs(query(messages(A), orderBy('createdAt'), limitToLast(50))))
+          await assertFails(setDoc(doc(messages(A), 'after'), message({ uid: A })))
+          await assertFails(setDoc(doc(messages(B), 'after'), message()))
+        })
+
+        // Deliberate: delete does not consult the parent, so ending a jam
+        // cannot trap what you said in a room you can no longer open.
+        it('still lets you take back your own words', async () => {
+          await assertFails(deleteDoc(doc(messages(A), MESSAGE)))
+          await assertSucceeds(deleteDoc(doc(messages(B), MESSAGE)))
+        })
       })
     })
   })

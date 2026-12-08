@@ -10,6 +10,7 @@ import { initCloudSync } from './sync/cloudSync'
 import { initFriends } from './sync/friends'
 import { initPresence } from './sync/presence'
 import { initJam } from './sync/jam'
+import { initJamChat } from './sync/jamChat'
 import { initTheme } from './ui/settings'
 import './ui/styles.css'
 
@@ -19,6 +20,7 @@ restoreDebugConsole()
 initFriends() // reads ?addFriend= off the URL, which App needs before it first renders
 initPresence()
 initJam()
+initJamChat() // after initJam: it watches currentJam, which initJam owns
 
 // Local stores finish loading before cloud sync starts — otherwise a pull
 // landing before initPlaylists()/initHistory() finish would have its merge

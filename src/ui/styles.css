@@ -514,9 +514,11 @@ h2 {
   letter-spacing: -0.2px;
 }
 
-/* …and its unemphasised twin: a trailing section action, a settings value */
+/* …and its unemphasised twin: a trailing section action, a settings value,
+   a line of jam chat (which is read as prose, not scanned as a title) */
 .sec-count,
-.card-row .value {
+.card-row .value,
+.jam-msg-text {
   font-size: var(--fs-item);
   line-height: 20px;
   font-weight: 400;
@@ -534,7 +536,8 @@ h2 {
 .row-expand,
 .listening-hint,
 .lyrics-note,
-.friend-status {
+.friend-status,
+.jam-msg-name {
   font-size: var(--fs-meta);
   line-height: 17px;
   letter-spacing: -0.08px;
@@ -545,6 +548,7 @@ h2 {
 .scrub-badge,
 .account-avatar,
 .friend-ball-badge,
+.jam-unread,
 .mini-open .row-sub {
   font-size: var(--fs-micro);
   line-height: 14px;
@@ -1750,6 +1754,27 @@ button.card-row:disabled {
   color: var(--text);
 }
 
+/* Everything but Leave is one target that opens the room's chat — the strip
+   was previously inert, and a dock pill is too small to earn a separate
+   chat glyph next to the faces, the label and the way out. */
+.jam-open {
+  flex: 1 1 auto;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  height: 100%;
+  border-radius: var(--r-ctl);
+  color: var(--text);
+  transition: background var(--dur-fade) ease-in-out;
+}
+
+/* the same press fill .sheet-item uses — a target this wide with no feedback
+   reads as decoration rather than as a button */
+.jam-open:active {
+  background: var(--fill-3);
+}
+
 .jam-live {
   display: flex;
   flex: 0 0 auto;
@@ -1766,8 +1791,101 @@ button.card-row:disabled {
   font-size: var(--fs-meta);
 }
 
+/* the ink block again, stamped on the strip — a count, not a coloured dot,
+   and it is never the only tell: the button's accessible name says it too */
+.jam-unread {
+  flex: 0 0 auto;
+  display: grid;
+  place-items: center;
+  min-width: 20px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: var(--r-ctl);
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
 .jam-leave {
   flex: 0 0 auto;
+}
+
+/* ---------------------------------------------------------- jam chat --- */
+
+/* The room's thread (the sheet behind .jam-open). A flat ruled list, not a
+   column of tinted bubbles: the chrome here is achromatic, so authorship is
+   the same ink rule that marks the loaded track in a track list, paired with
+   the weight of the name above it. */
+.jam-chat {
+  display: flex;
+  flex-direction: column;
+  min-height: 160px;
+  max-height: min(48vh, 380px);
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  /* 14px, not --row-inset: this is a sheet, so the ink rule below lines up
+     with .sheet-head's text rather than with a list row's inset */
+  padding: 8px 14px 6px;
+  /* one unbroken 500-character word is a thing a person can type */
+  overflow-wrap: anywhere;
+}
+
+.jam-msg {
+  display: flex;
+  gap: 10px;
+  padding: 1px 0 1px 10px;
+  border-inline-start: 2px solid transparent;
+}
+
+/* a new speaker starts a block; a continued line stays tight under its name */
+.jam-msg:not(.run) {
+  margin-top: 10px;
+}
+
+.jam-chat > :first-child {
+  margin-top: 0;
+}
+
+/* your own lines, marked the way the loaded track is marked in a list */
+.jam-msg.mine {
+  border-inline-start-color: var(--accent);
+}
+
+/* reserved even on a continued line, so its text keeps the same column */
+.jam-msg-face {
+  flex: 0 0 auto;
+  width: 24px;
+}
+
+.jam-msg-body {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  gap: var(--text-gap);
+}
+
+.jam-msg-name {
+  color: var(--muted);
+  font-weight: 600;
+}
+
+.jam-msg.mine .jam-msg-name {
+  color: var(--text);
+  font-weight: 700;
+}
+
+/* The composer sits on one line; .sheet-form's own column direction is for
+   the stacked "name this playlist" form it was written for. Both classes in
+   the selector on purpose: .sheet-form is declared further down this file,
+   so at equal specificity it would win the flex-direction back. */
+.jam-chat-form.sheet-form {
+  flex-direction: row;
+  align-items: center;
+  padding-bottom: 6px;
+}
+
+/* matches .search-field's 46px beside it, and clears the 44px floor */
+.jam-chat-form .chip {
+  min-height: 46px;
 }
 
 /* ------------------------------------------------------- mini player --- */

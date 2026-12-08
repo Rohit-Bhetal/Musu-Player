@@ -370,4 +370,15 @@ Deliberately not done:
 - 2026-12-08 — initial Sleeve system: achromatic palette, tokenised type
   scale, square artwork, slab chrome, ink-block state, glass scoped to
   floating elements.
+- 2026-12-08 — jam chat. The jam strip became a button onto a sheet holding
+  the room's thread. Two pre-installed chat components were read and both
+  rejected: reUI's `Message`/`MessageGroup` (four flex divs whose only
+  concrete decisions — 14px/12px text, a tinted round avatar well, left/right
+  bubble alignment — all contradict the type scale and the achromatic rule)
+  and `@cristianglezm/live-commentary-widget` (an AI-commentary overlay with a
+  hard-coded Twitch dark palette, which also ships the Tailwind preflight this
+  stylesheet deliberately does not import — its `margin:0;padding:0` reset
+  would have hit the `<p>` margins the file says it leans on). Both removed.
+  The thread is plain CSS on the existing tokens: authorship is the ink rule
+  at the leading edge, unread is the ink block, no new colour.
 </content>

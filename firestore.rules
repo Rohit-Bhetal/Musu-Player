@@ -128,6 +128,61 @@ service cloud.firestore {
                         && request.resource.data.members.size() == resource.data.members.size() - 1
                         && resource.data.members.removeAll([request.auth.uid]) == request.resource.data.members)
                     );
+
+      // The room's chat thread (src/sync/jamChat.ts).
+      //
+      // This is the shape a friend-scoped *comment feed* could not have. A
+      // feed is a collection you have to list, and a rule that reads another
+      // document cannot be proven across a result set, so the query is
+      // refused outright (see the presence block). These messages instead
+      // hang off one specific jam whose id the reader already has, so a
+      // listing is naturally scoped to that one parent path and the rule
+      // below is constant across the whole result set — one get() on a known
+      // document, which Firestore can prove. Pinned by the listing case in
+      // firestore.rules.test.ts.
+      //
+      // Firestore does not cascade-delete subcollections, so a thread
+      // outlives the room the host ended. That is handled by the same get():
+      // with no parent document there are no members, nobody satisfies the
+      // check, and the orphan seals itself — no cleanup job, no cloud
+      // function. Pinned by the "once the host ends the jam" cases.
+      //
+      // name/photo are display-only hints written by the sender about
+      // themselves, exactly like friendRequests' fromName/fromPhoto, and are
+      // never trusted for anything but text on screen (jamChat.ts puts them
+      // through trimName/safePhoto). Unlike a friend request they are still
+      // *bounded* here, along with the key set: a request is one document
+      // between two people, where a message is one of fifty a live listener
+      // pushes to up to eight devices, so an unconstrained field is read
+      // amplification every member of the room pays for. The caps are far
+      // above any real name or photo URL — they exist to stop a megabyte,
+      // not to validate.
+      match /messages/{messageId} {
+        function inRoom() {
+          return request.auth != null
+                 && request.auth.uid in get(/databases/$(database)/documents/jams/$(jamId)).data.members;
+        }
+
+        allow read: if inRoom();
+
+        allow create: if inRoom()
+                      && request.auth.uid == request.resource.data.uid
+                      && request.resource.data.keys().hasOnly(['uid', 'name', 'photo', 'text', 'createdAt'])
+                      && request.resource.data.text is string
+                      && request.resource.data.text.size() > 0
+                      && request.resource.data.text.size() <= 500
+                      && request.resource.data.name is string
+                      && request.resource.data.name.size() <= 200
+                      && request.resource.data.photo is string
+                      && request.resource.data.photo.size() <= 2048
+                      && request.resource.data.createdAt == request.time;
+
+        // No update: a message is immutable once posted. Delete is the whole
+        // escape hatch, and only over your own words — which stays available
+        // on an orphaned thread on purpose, so ending a jam can never trap
+        // something you said in a room you can no longer open.
+        allow delete: if request.auth != null && request.auth.uid == resource.data.uid;
+      }
     }
   }
 }

@@ -9,6 +9,8 @@ import { Search } from './Search'
 import { Radio } from './Radio'
 import { Playlists } from './Playlists'
 import { FriendsBall } from './FriendsBall'
+import { JamBar } from './JamBar'
+import { currentJam } from '../sync/jam'
 import { Downloads } from './Downloads'
 import { Settings } from './Settings'
 import { MiniPlayer } from './MiniPlayer'
@@ -25,12 +27,15 @@ export function App(): JSX.Element {
   // setting slides the pill away visually (MiniPlayer's own CSS), it does not
   // unmount it, so the dock never needs to resize out from under the tab bar.
   const hasMini = currentTrackOf(useStore(player.state)) !== null
+  // Same deal for the jam strip, which is a third pill above the mini player
+  // whenever this device is in one.
+  const hasJam = useStore(currentJam) !== null
 
   // straight from the tap: iOS only unlocks the audio element inside a gesture
   const onPlay = (queue: Track[], index: number): void => void player.playQueue(queue, index)
 
   return (
-    <div className={hasMini ? 'app has-mini' : 'app'}>
+    <div className={`app${hasMini ? ' has-mini' : ''}${hasJam ? ' has-jam' : ''}`}>
       <main className="screen">
         {tab === 'library' ? <Library onPlay={onPlay} onOpenSettings={() => setTab('settings')} /> : null}
         {tab === 'search' ? <Search onPlay={onPlay} /> : null}
@@ -45,6 +50,7 @@ export function App(): JSX.Element {
       <FriendsBall onPlay={onPlay} />
 
       <div className="dock">
+        <JamBar />
         <MiniPlayer onOpen={() => setExpanded(true)} />
         <TabBar tab={tab} onChange={setTab} />
       </div>

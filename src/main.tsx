@@ -9,6 +9,7 @@ import { initAuth } from './sync/auth'
 import { initCloudSync } from './sync/cloudSync'
 import { initFriends } from './sync/friends'
 import { initPresence } from './sync/presence'
+import { initJam } from './sync/jam'
 import { initTheme } from './ui/settings'
 import './ui/styles.css'
 
@@ -17,6 +18,7 @@ setupPWA()
 restoreDebugConsole()
 initFriends() // reads ?addFriend= off the URL, which App needs before it first renders
 initPresence()
+initJam()
 
 // Local stores finish loading before cloud sync starts — otherwise a pull
 // landing before initPlaylists()/initHistory() finish would have its merge

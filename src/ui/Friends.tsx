@@ -16,6 +16,7 @@ import {
   type Friend,
 } from '../sync/friends'
 import { elapsedSec, friendsListening, type Listening } from '../sync/presence'
+import { currentJam, inviteToJam, startJam, type Jam } from '../sync/jam'
 import { Artwork } from './Artwork'
 import { Avatar as AvatarRoot, AvatarFallback, AvatarImage } from '../components/ui/avatar'
 import { PillIndicator } from '../components/kibo-ui/pill'
@@ -106,18 +107,30 @@ function Profile({
   )
 }
 
+/** The jam offer for one friend, or null when there is nothing to offer: you
+ * are following somebody else's room and cannot host a second one, or they are
+ * already in yours. Inviting *is* the invitation — friends already have
+ * standing trust, so there is no accept step the way a friend request has one. */
+function jamOffer(jam: Jam | null, myUid: string, uid: string): { label: string; run: () => void } | null {
+  if (!jam) return { label: 'Start a jam', run: () => void startJam([uid]) }
+  if (jam.hostUid !== myUid || jam.members.includes(uid)) return null
+  return { label: 'Add to jam', run: () => void inviteToJam(uid) }
+}
+
 /** One person: name, what they are playing underneath it, and the profile
  * card on tap. Deliberately the only list — a separate "listening now" feed
  * would be the same people twice. */
 function FriendRow({
   friend,
   now,
+  offer,
   open,
   onToggle,
   onPlay,
 }: {
   friend: Friend
   now: Listening | undefined
+  offer: { label: string; run: () => void } | null
   open: boolean
   onToggle: () => void
   onPlay: (queue: Track[], index: number) => void
@@ -141,6 +154,11 @@ function FriendRow({
         <>
           {now ? <Profile now={now} onPlay={onPlay} /> : null}
           <div className="card-row friend-entry-actions">
+            {offer ? (
+              <button type="button" className="chip on" onClick={offer.run}>
+                {offer.label}
+              </button>
+            ) : null}
             <button
               type="button"
               className="chip"
@@ -214,6 +232,7 @@ export function Friends({
   const list = useStore(friends)
   const listening = useStore(friendsListening)
   const sharing = useStore(shareListening)
+  const jam = useStore(currentJam)
   const [openUid, setOpenUid] = useState<string | null>(null)
 
   if (!firebaseConfigured) {
@@ -282,6 +301,7 @@ export function Friends({
             key={friend.uid}
             friend={friend}
             now={nowByUid.get(friend.uid)}
+            offer={jamOffer(jam, user.uid, friend.uid)}
             open={openUid === friend.uid}
             onToggle={() => setOpenUid((id) => (id === friend.uid ? null : friend.uid))}
             onPlay={(queue, index) => {

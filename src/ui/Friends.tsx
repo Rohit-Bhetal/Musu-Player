@@ -17,6 +17,8 @@ import {
 } from '../sync/friends'
 import { elapsedSec, friendsListening, type Listening } from '../sync/presence'
 import { Artwork } from './Artwork'
+import { Avatar as AvatarRoot, AvatarFallback, AvatarImage } from '../components/ui/avatar'
+import { PillIndicator } from '../components/kibo-ui/pill'
 import { share } from './share'
 import { setShareListening, shareListening } from './settings'
 import { useStore } from './store'
@@ -24,13 +26,10 @@ import { toast } from './toast'
 
 function Avatar({ name, photo }: { name: string; photo: string }): JSX.Element {
   return (
-    <span className="account-avatar friend-avatar">
-      {photo ? (
-        <img src={photo} alt="" referrerPolicy="no-referrer" />
-      ) : (
-        <span>{(name || '?').charAt(0).toUpperCase()}</span>
-      )}
-    </span>
+    <AvatarRoot className="friend-avatar">
+      {photo ? <AvatarImage src={photo} alt="" referrerPolicy="no-referrer" /> : null}
+      <AvatarFallback>{(name || '?').charAt(0).toUpperCase()}</AvatarFallback>
+    </AvatarRoot>
   )
 }
 
@@ -132,7 +131,7 @@ function FriendRow({
         <span className="friend-lines">
           <span className="friend-name-line">{friend.name || 'Someone'}</span>
           <span className="friend-status">
-            {now?.playing ? <span className="pulse-dot" aria-hidden="true" /> : null}
+            {now?.playing ? <PillIndicator variant="success" pulse /> : null}
             {status}
           </span>
         </span>

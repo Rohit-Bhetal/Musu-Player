@@ -5,6 +5,8 @@ import { currentUser } from '../sync/auth'
 import { firebaseConfigured } from '../sync/firebase'
 import { incomingRequests, pendingInvite } from '../sync/friends'
 import { friendsListening } from '../sync/presence'
+import { Avatar, AvatarFallback, AvatarImage } from '../components/ui/avatar'
+import { PillIndicator } from '../components/kibo-ui/pill'
 import { Friends } from './Friends'
 import { Icon } from './Icon'
 import { useStore } from './store'
@@ -75,13 +77,18 @@ export function FriendsBall({ onPlay }: { onPlay: (queue: Track[], index: number
         aria-expanded={open}
         onClick={() => (open ? close() : setOpen(true))}
       >
-        {front?.photo ? (
-          <img src={front.photo} alt="" referrerPolicy="no-referrer" />
-        ) : (
-          <Icon name="friends" size={24} />
-        )}
-        {/* a live tell on the ball itself, same dot the rows use */}
-        {user && front?.playing ? <span className="pulse-dot friend-ball-live" aria-hidden="true" /> : null}
+        <Avatar className="size-full">
+          {front?.photo ? <AvatarImage src={front.photo} alt="" referrerPolicy="no-referrer" /> : null}
+          <AvatarFallback className="bg-transparent">
+            <Icon name="friends" size={24} />
+          </AvatarFallback>
+        </Avatar>
+        {/* a live tell on the ball itself, same indicator the rows use */}
+        {user && front?.playing ? (
+          <span className="friend-ball-live" aria-hidden="true">
+            <PillIndicator variant="success" pulse />
+          </span>
+        ) : null}
         {badge > 0 ? <span className="friend-ball-badge">{badge > 9 ? '9+' : badge}</span> : null}
       </button>
 

@@ -85,7 +85,9 @@ export const PillIndicator = ({
     {pulse && (
       <span
         className={cn(
-          "absolute inline-flex h-full w-full animate-ping rounded-full opacity-75",
+          // this app never carries a live state through motion alone without a
+          // reduced-motion fallback — see the "paused" text next to every use.
+          "absolute inline-flex h-full w-full animate-ping rounded-full opacity-75 motion-reduce:animate-none",
           variant === "success" && "bg-emerald-400",
           variant === "error" && "bg-rose-400",
           variant === "warning" && "bg-amber-400",

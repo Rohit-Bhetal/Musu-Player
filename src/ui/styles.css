@@ -1450,48 +1450,6 @@ button.card-row:active {
   line-height: 18px;
 }
 
-/* The "live" tell: a small accent dot breathing a soft ring, shown only while
-   a friend is actually playing. Colour alone never carries it — the row also
-   says "paused" in words when it is not animating. */
-.pulse-dot {
-  position: relative;
-  flex: 0 0 auto;
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: var(--accent);
-}
-
-/* The ring is its own element scaling and fading, not an animated box-shadow:
-   a shadow animates on the paint thread and repaints the whole row every
-   frame, while transform and opacity stay on the compositor. */
-.pulse-dot::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  border-radius: 50%;
-  background: var(--accent);
-  animation: pulse-ring 2s ease-out infinite;
-}
-
-@keyframes pulse-ring {
-  0% {
-    transform: scale(1);
-    opacity: 0.55;
-  }
-  70%,
-  100% {
-    transform: scale(2.8);
-    opacity: 0;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .pulse-dot::after {
-    animation: none;
-  }
-}
-
 /* same as .row-main: a row with nothing to play still reads normally, it
    just stops claiming to be tappable */
 button.card-row:disabled {

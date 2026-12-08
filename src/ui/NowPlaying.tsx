@@ -200,7 +200,7 @@ export function NowPlaying({ onClose }: { onClose: () => void }): JSX.Element | 
         <Queue />
       ) : (
         <div className="np-art">
-          <Artwork src={track.artworkUrl} size="100%" alt={`Cover of ${track.title}`} radius={12} seed={track.id} />
+          <Artwork src={track.artworkUrl} size="100%" alt={`Cover of ${track.title}`} seed={track.id} />
         </div>
       )}
 

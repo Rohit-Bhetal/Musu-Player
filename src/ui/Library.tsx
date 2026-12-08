@@ -117,12 +117,16 @@ function AccountAvatar({ onOpenSettings }: { onOpenSettings: () => void }): JSX.
   )
 }
 
-/** Convx's section header: title, inline chevron, and a trailing text action. */
+/** A catalogue heading: a small wide-tracked label, a hairline rule running
+ * out to the edge, then the trailing action. The rule replaces the Apple
+ * Music chevron that used to sit after the title — a chevron promises a
+ * "see all" screen none of these shelves actually have, and the rule is what
+ * makes a stack of shelves read as an index rather than a feed. */
 function SectionHead({ title, action }: { title: string; action?: string }): JSX.Element {
   return (
     <div className="sec-head">
       <h2>{title}</h2>
-      <Icon name="chevron-right" size={16} stroke={2.9} className="sec-chevron" />
+      <span className="sec-rule" aria-hidden="true" />
       {action ? <span className="sec-count">{action}</span> : null}
     </div>
   )
@@ -151,37 +155,51 @@ function HeroCard({ track, onSelect }: { track: Track; onSelect: () => void }): 
   )
 }
 
-/** The one bold surface on Home, in an otherwise restrained design — earned
- * by using the featured track's own artwork colour (same useArtworkTint hook
- * Now Playing paints itself from), not an arbitrary decorative gradient. */
+/** THE FEATURED SLEEVE — the one bold surface on Home.
+ *
+ * It was a two-stop gradient banner with a decorative porthole ring, showing
+ * nothing of the record it was advertising. It is the record now: the cover
+ * at the leading edge, hard-butted against a caption block carrying the
+ * label, title, artist and action.
+ *
+ * useArtworkTint survives, but demoted to an honest job — the cover's own
+ * sampled colour is the ground BEHIND the cover while it decodes, so there
+ * is never a grey hole where the art will be. It is no longer the surface. */
 function FeaturedHero({ track, onSelect }: { track: Track; onSelect: () => void }): JSX.Element {
   const tint = useArtworkTint(track.artworkUrl)
   const themed = tint ? ({ '--fh-a': tint.tint } as CSSProperties) : undefined
 
   return (
     <div className="featured-hero" style={themed}>
-      <span className="featured-hero-eyebrow">Featured</span>
-      <h3 className="featured-hero-title">{track.title}</h3>
-      <p className="featured-hero-sub">{track.artist}</p>
-      <button type="button" className="featured-hero-btn" onClick={onSelect}>
-        Play now
-      </button>
+      {track.artworkUrl ? (
+        <img className="featured-hero-art" src={track.artworkUrl} alt="" decoding="async" />
+      ) : (
+        <span className="featured-hero-art" aria-hidden="true" />
+      )}
+      <div className="featured-hero-body">
+        <span className="featured-hero-eyebrow">Featured</span>
+        <h3 className="featured-hero-title">{track.title}</h3>
+        <p className="featured-hero-sub">{track.artist}</p>
+        <button type="button" className="featured-hero-btn" onClick={onSelect}>
+          Play now
+        </button>
+      </div>
     </div>
   )
 }
 
 function Tile({ track, active, onSelect }: { track: Track; active: boolean; onSelect: () => void }): JSX.Element {
   return (
+    // `is-playing` underlines the sleeve with a bar of ink — the one pulled
+    // forward in the crate. See TrackRow for why this is no longer inline.
     <button
       type="button"
-      className="tile"
+      className={active ? 'tile is-playing' : 'tile'}
       onClick={onSelect}
       aria-label={`Play ${track.title} by ${track.artist}`}
     >
-      <Artwork src={track.artworkUrl} size="100%" alt="" radius={10} seed={track.id} />
-      <span className="tile-title" style={active ? { color: 'var(--accent-text)' } : undefined}>
-        {track.title}
-      </span>
+      <Artwork src={track.artworkUrl} size="100%" alt="" seed={track.id} />
+      <span className="tile-title">{track.title}</span>
       <span className="tile-sub">{track.artist}</span>
     </button>
   )
@@ -201,7 +219,7 @@ function HomeSkeleton(): JSX.Element {
       </p>
       <div aria-hidden="true">
         <div className="skeleton skeleton-title" style={{ width: 196 }} />
-        <div className="skeleton" style={{ height: 150, borderRadius: 'var(--r-card-lg)', marginBottom: 'var(--section-gap)' }} />
+        <div className="skeleton" style={{ height: 150, borderRadius: 'var(--r-card)', marginBottom: 'var(--section-gap)' }} />
         <div className="hero-strip">
           {Array.from({ length: 3 }, (_, i) => (
             <div key={i} className="hero-card">
@@ -217,7 +235,7 @@ function HomeSkeleton(): JSX.Element {
             <div className="strip">
               {Array.from({ length: 5 }, (_, i) => (
                 <div key={i} className="tile">
-                  <div className="skel-art" style={{ width: '100%', aspectRatio: '1 / 1', borderRadius: 10 }} />
+                  <div className="skel-art" style={{ width: '100%', aspectRatio: '1 / 1', borderRadius: 'var(--r-art)' }} />
                   <div className="skeleton skeleton-line" style={{ width: '82%' }} />
                   <div className="skeleton skeleton-line" style={{ width: '54%' }} />
                 </div>

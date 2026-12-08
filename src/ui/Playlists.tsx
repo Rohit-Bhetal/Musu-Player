@@ -16,7 +16,7 @@ import {
 import { online } from '../pwa/pwa'
 import { useStore } from './store'
 import { Icon } from './Icon'
-import { placeholderGradient } from './Artwork'
+import { placeholderTint } from './Artwork'
 import { ReorderButtons, RowSkeleton, TrackRow } from './TrackRow'
 import { TrackMenu } from './TrackMenu'
 import { NewPlaylistForm } from './NewPlaylistForm'
@@ -196,8 +196,13 @@ export function Playlists({ onPlay }: { onPlay: OnPlay }): JSX.Element {
                       height: 48,
                       display: 'grid',
                       placeItems: 'center',
-                      color: '#ffffffd9',
-                      background: playlist.id === LIKED_SONGS_ID ? 'var(--accent)' : placeholderGradient(playlist.id),
+                      // Liked Songs is the one list the app made, so it
+                      // gets the ink block every other "selected/primary"
+                      // thing in this design uses; the rest get their hashed
+                      // identity tint. --on-accent, not white: --accent is
+                      // full-contrast ink now, which in dark mode IS white.
+                      color: playlist.id === LIKED_SONGS_ID ? 'var(--on-accent)' : 'oklch(1 0 0 / 0.92)',
+                      background: playlist.id === LIKED_SONGS_ID ? 'var(--accent)' : placeholderTint(playlist.id),
                     }}
                   >
                     <Icon name={playlist.id === LIKED_SONGS_ID ? 'heart-filled' : 'playlist'} size={22} />

@@ -106,29 +106,55 @@
 }
 
 :root {
-  /* -- palette: iOS light system colors (IosColors.lightIosColors) -------- */
-  --bg: #f2f2f7; /* systemGroupedBackground */
-  --surface: #ffffff; /* secondarySystemGroupedBackground */
-  --surface-2: #e5e5ea; /* systemGray5 */
-  --surface-3: #f2f2f7; /* systemGray6 */
-  --text: #000000; /* label */
-  --muted: #3c3c4399; /* secondaryLabel, 60% */
-  --faint: #3c3c434d; /* tertiaryLabel, 30% */
-  --border: #3c3c4349; /* separator */
-  --fill: #78788033; /* systemFill */
-  --fill-2: #78788028; /* secondarySystemFill */
-  --fill-3: #7676801e; /* tertiarySystemFill */
-  --danger: #ff3b30; /* systemRed */
+  /* === SLEEVE ============================================================
+     The app is achromatic; the music is the colour. See DESIGN.md.
 
-  /* Brand accent — the logo's own pink (hsl(334 89% 60%), sampled from
-     assets/logo.png). --accent fills controls; --accent-text is the same
-     hue pushed to a readable lightness, exactly the split Convx draws
-     between LocalAccentColor and LocalAccentTextColor (accentTextColor()). */
-  --accent: #f43e8d;
-  --accent-text: #c10b5a; /* hsl(334 89% 40%) — the on-light clamp */
-  --on-accent: #ffffff;
+     Every pixel the *app* contributes is a neutral — paper in light,
+     graphite in dark. Every pixel the *library* contributes (cover art, the
+     Now Playing tint it is sampled from) keeps its full colour. Chrome never
+     competes with a sleeve.
 
-  --skeleton: #7878801f;
+     This replaces the iOS system palette this file used to mirror. The iOS
+     neutrals are kept in spirit (grouped-background below card, four fill
+     tiers, a separator hairline) because that structure was right; the hues
+     and the brand pink are not, because a hot accent on every surface fights
+     thirty covers at once.
+     ======================================================================= */
+
+  /* -- palette: paper ------------------------------------------------------
+     Warm (hue 85) rather than neutral: a dead-neutral ground makes warm cover
+     art look dirty, and 95% of cover art is warm. */
+  --bg: oklch(0.963 0.004 85); /* page ground — paper, not #fff */
+  --surface: oklch(0.995 0.002 85); /* the card */
+  --surface-2: oklch(0.925 0.005 85);
+  --surface-3: oklch(0.945 0.004 85);
+  --text: oklch(0.205 0.006 265); /* graphite ink, not #000 */
+  --muted: oklch(0.46 0.008 265); /* 4.7:1 on --bg */
+  --faint: oklch(0.545 0.007 265); /* non-text only: disabled glyphs */
+  --border: oklch(0.845 0.006 85); /* hairline rule */
+  --fill: oklch(0.205 0.006 265 / 0.09);
+  --fill-2: oklch(0.205 0.006 265 / 0.06);
+  --fill-3: oklch(0.205 0.006 265 / 0.045);
+
+  /* -- semantic status ---------------------------------------------------
+     The ONLY chromatic colour in the chrome. Under an achromatic system this
+     can never be confused with brand, because there is no brand colour —
+     which is the strongest possible form of "status is not accent". */
+  --danger: oklch(0.47 0.2 27); /* failed, destructive — 4.7:1 on paper */
+  --ok: oklch(0.52 0.15 150); /* online, live */
+
+  /* -- the ink -----------------------------------------------------------
+     --accent is no longer a hue, it is full-contrast ink. Selection is a
+     solid block of it with the type knocked out (--on-accent), never a tint,
+     a glow or a coloured word. --accent-text keeps its name so nothing that
+     references it breaks; the on-light/on-dark clamp it used to carry is
+     unnecessary when the value is already the text colour. Rank is expressed
+     with weight from here on, not hue. */
+  --accent: var(--text);
+  --accent-text: var(--text);
+  --on-accent: oklch(0.985 0.003 85);
+
+  --skeleton: oklch(0.205 0.006 265 / 0.07);
   color-scheme: light dark;
 
   /* -- metrics (ConvxDesignTokens.Metrics) -------------------------------- */
@@ -138,17 +164,41 @@
   --text-gap: 2px; /* TextGap */
   --row-inset: 16px; /* ListRowInset */
 
-  /* Four corners, no more — AppleTokens' whole shape vocabulary. */
-  --r-art: 8px; /* ArtworkCorner */
-  --r-ctl: 8px; /* Control */
-  --r-card: 14px; /* CardCorner */
-  --r-card-lg: 18px; /* LargeCardCorner */
-  /* The floating bars are CAPSULES (r = height/2), not rounded rectangles.
-     Everything else is a plain rrect: ContinuousRoundedRectangle.createOutline
-     returns Outline.Rounded, so Convx's squircle is only ever real on the
-     capsule-ended nav/mini pills — which CSS gets for free. */
-  --r-nav: 34px; /* NavBarRowHeight 68 / 2 */
-  --r-mini: 32px; /* MiniPlayerHeight 64 / 2 */
+  /* -- shape -------------------------------------------------------------
+     A record sleeve has square corners. --r-art is 2px, not 8 — artwork is
+     the one thing on screen that is a real object, and rounding it is the
+     single clearest tell that this is a generic media app. Everything else
+     steps down with it.
+
+     The floating bars used to be CAPSULES (r = height/2). They are slabs
+     now, deliberately: with a capsule dock and a capsule mini-player this
+     app still reads as stock iOS from across the room no matter what the
+     palette does. The silhouette is where the divergence has to happen. */
+  --r-art: 2px;
+  --r-ctl: 6px;
+  --r-card: 10px;
+  --r-card-lg: 12px;
+  --r-nav: 14px;
+  --r-mini: 14px;
+
+  /* -- type scale --------------------------------------------------------
+     Seven steps, each with one job. These were ~48 hand-retyped
+     size + line-height + tracking triples before; the rules under "type
+     scale" further down are the only place they are spelled out now.
+
+     The ratio is not modular — it is the iOS scale this app was built on,
+     kept because the 34/24 greeting-to-title relationship was a deliberate
+     choice (see the h1/h2 note below) and because SF Pro's own optical sizes
+     are cut for these steps. What changed is --fs-label, which takes over
+     every section header; see .sec-head. */
+  --fs-display: 34px; /* h1 — the greeting, the screen name */
+  --fs-title: 24px; /* h2 — a real page title */
+  --fs-body: 17px; /* settings rows, sheet items */
+  --fs-item: 15px; /* a track title: the workhorse */
+  --fs-meta: 13px; /* a subtitle, a hint, a banner */
+  --fs-micro: 11px; /* a badge, a tab label, a timestamp */
+  --fs-label: 11px; /* THE catalogue label — uppercase, wide-tracked */
+  --tr-label: 0.14em;
 
   /* -- motion (AppleTokens.Motion) ---------------------------------------- */
   /* SwiftUI .smooth: 0.5s natural period, zero bounce. A critically damped
@@ -158,23 +208,31 @@
   --dur-smooth: 0.42s;
   --dur-fade: 0.2s; /* Motion.fade() = tween(200ms) */
 
-  /* -- glass (ConvxDesignTokens.Glass) ------------------------------------ */
-  /* NavBarSaturationLight = 1.50. The blur radius is the one translation that
-     cannot be literal: Convx's 3dp is a lens-shader input, not a Gaussian
-     sigma, so this is matched to the reference screenshots instead. */
-  --blur: saturate(150%) blur(20px);
-  /* SurfaceBaseLight #F5F5F7 @ 0.40, over the nav pill fill opacity 0.68. */
-  --glass: #f5f5f7ad;
-  --glass-strong: #f5f5f7d6;
-  /* EdgeHighlightWidth 0.8dp; neutral light rim alpha 0.40. */
-  --glass-hi: #ffffff66;
-  /* GlassTintTokens light: "0 4px 16px rgba(0,0,0,0.12)". */
-  --glass-shadow: 0 4px 16px #0000001f;
-  --glass-border: #00000014; /* light hairline rgba(0,0,0,0.08) */
-  /* Puck fill behind the selected tab: Black @ 0.10 light, White @ 0.10 dark. */
-  --puck: #0000001a;
-  /* LocalMetadataColor — iOS systemGray, the row-subtitle colour in both themes. */
-  --metadata: #8e8e93;
+  /* -- glass -------------------------------------------------------------
+     GLASS MEANS ONE THING: this element is floating over scrolling content.
+     Nine things used the glass recipe before — cards, chips, banners, the
+     dock, sheets, toasts. When every surface is elevated, none of them are,
+     and "decorative glassmorphism" is exactly the generic-app look this
+     redesign is escaping. Only the dock, the mini player, sheets, toasts and
+     the friends ball keep it now; everything settled is flat --surface with
+     a hairline.
+
+     Saturation is down from 1.50 to 1.30 too: a big saturation boost under
+     glass is what makes it read as candy rather than smoked panel. */
+  --blur: saturate(130%) blur(16px);
+  --glass: oklch(0.985 0.003 85 / 0.8);
+  --glass-strong: oklch(0.99 0.002 85 / 0.93);
+  /* A highlight tone, not an applied rim: the `inset 0 1px 0` white line that
+     used to sit on every glass element is a glassmorphism tell and is gone.
+     Still used by the skeleton sheen, which is what it is actually good for. */
+  --glass-hi: oklch(1 0 0 / 0.45);
+  --glass-shadow: 0 2px 10px oklch(0 0 0 / 0.1), 0 10px 30px oklch(0 0 0 / 0.07);
+  --glass-border: oklch(0.205 0.006 265 / 0.1);
+  --puck: oklch(0.205 0.006 265 / 0.1);
+  /* The row-subtitle colour. Was iOS systemGray (#8e8e93) in both themes,
+     which is 2.9:1 on a light ground — a real contrast failure, not a style
+     choice. Tied to --muted now so it passes in both. */
+  --metadata: var(--muted);
 
   /* RESPONSIVE: content cap. --gutter is the leftover half-width, so padding
      alone centres content while the scroll container stays full-bleed.
@@ -197,62 +255,75 @@
    same tokens, just reachable from both directions. */
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme='light']) {
-    /* ConvxDesignTokens.Colors + IosColors.darkIosColors() */
-    --bg: #121212; /* Colors.Background — soft dark grey, not pure black */
-    --surface: #1c1c1e; /* Colors.Card / systemGray6 */
-    --surface-2: #2c2c2e; /* Colors.CardSecondary / systemGray5 */
-    --surface-3: #1a1a1a; /* Colors.BackgroundElevated */
-    --text: #ffffff; /* label */
-    --muted: #ebebf5b3; /* secondaryLabel, 70% */
-    --faint: #ebebf54d; /* tertiaryLabel */
-    --border: #54545899; /* separator */
-    --fill: #7878805c;
-    --fill-2: #78788052;
-    --fill-3: #7676803d;
-    --danger: #ff453a; /* systemRed, dark */
+    /* SLEEVE, dark: graphite rather than the flat neutral grey ramp this
+       used to be, with a faint cool cast (hue 265) so that warm cover art —
+       almost all cover art — separates from the ground instead of melting
+       into it. Elevation is lightness, as it should be in dark mode: bg
+       0.172 -> surface 0.222 -> surface-2 0.282. Nothing is pure black and
+       nothing is pure white. */
+    --bg: oklch(0.172 0.005 265);
+    --surface: oklch(0.222 0.006 265);
+    --surface-2: oklch(0.282 0.007 265);
+    --surface-3: oklch(0.196 0.005 265);
+    --text: oklch(0.967 0.002 265); /* off-white */
+    --muted: oklch(0.735 0.006 265); /* 7.3:1 on --bg */
+    --faint: oklch(0.545 0.006 265);
+    --border: oklch(0.345 0.007 265);
+    --fill: oklch(0.967 0.002 265 / 0.12);
+    --fill-2: oklch(0.967 0.002 265 / 0.085);
+    --fill-3: oklch(0.967 0.002 265 / 0.06);
 
-    --accent: #f43e8d;
-    --accent-text: #f99fc6; /* hsl(334 89% 80%) — the on-dark clamp */
+    --danger: oklch(0.68 0.19 27);
+    --ok: oklch(0.76 0.17 150);
 
-    --skeleton: #ebebf51f;
-    /* NavBarSaturationDark = 1.70. */
-    --blur: saturate(170%) blur(20px);
-    /* BaseSurfaceOpacityDark = White @ 0.15 lifting a 0.55 surface fill —
-       dark glass lifts toward white rather than simply thinning, or it
-       disappears into the background it sits on. */
-    --glass: color-mix(in srgb, #ffffff 15%, #1c1c1e8c);
-    --glass-strong: color-mix(in srgb, #ffffff 15%, #1c1c1ed9);
-    --glass-hi: #ffffff4d; /* neutral dark rim alpha 0.30 */
-    --glass-shadow: 0 8px 24px #00000059;
-    --glass-border: #ffffff1f; /* dark hairline rgba(255,255,255,0.12) */
-    --puck: #ffffff1a;
+    --accent: var(--text);
+    --accent-text: var(--text);
+    --on-accent: oklch(0.172 0.005 265);
+
+    --skeleton: oklch(0.967 0.002 265 / 0.09);
+    --blur: saturate(130%) blur(16px);
+    /* Dark glass still lifts toward white rather than simply thinning, or it
+       disappears into the ground it sits on — but it lifts to 0.255, not to
+       a milky 0.15-white wash. */
+    --glass: oklch(0.255 0.006 265 / 0.76);
+    --glass-strong: oklch(0.255 0.006 265 / 0.92);
+    --glass-hi: oklch(1 0 0 / 0.3);
+    --glass-shadow: 0 2px 10px oklch(0 0 0 / 0.45), 0 12px 34px oklch(0 0 0 / 0.3);
+    --glass-border: oklch(1 0 0 / 0.1);
+    --puck: oklch(1 0 0 / 0.1);
+    --metadata: var(--muted);
     color-scheme: dark;
   }
 }
 
+/* Repeated verbatim so an explicit dark override wins even when the OS is in
+   light mode. Keep in lockstep with the block above. */
 :root[data-theme='dark'] {
-  --bg: #121212;
-  --surface: #1c1c1e;
-  --surface-2: #2c2c2e;
-  --surface-3: #1a1a1a;
-  --text: #ffffff;
-  --muted: #ebebf5b3;
-  --faint: #ebebf54d;
-  --border: #54545899;
-  --fill: #7878805c;
-  --fill-2: #78788052;
-  --fill-3: #7676803d;
-  --danger: #ff453a;
-  --accent: #f43e8d;
-  --accent-text: #f99fc6;
-  --skeleton: #ebebf51f;
-  --blur: saturate(170%) blur(20px);
-  --glass: color-mix(in srgb, #ffffff 15%, #1c1c1e8c);
-  --glass-strong: color-mix(in srgb, #ffffff 15%, #1c1c1ed9);
-  --glass-hi: #ffffff4d;
-  --glass-shadow: 0 8px 24px #00000059;
-  --glass-border: #ffffff1f;
-  --puck: #ffffff1a;
+  --bg: oklch(0.172 0.005 265);
+  --surface: oklch(0.222 0.006 265);
+  --surface-2: oklch(0.282 0.007 265);
+  --surface-3: oklch(0.196 0.005 265);
+  --text: oklch(0.967 0.002 265);
+  --muted: oklch(0.735 0.006 265);
+  --faint: oklch(0.545 0.006 265);
+  --border: oklch(0.345 0.007 265);
+  --fill: oklch(0.967 0.002 265 / 0.12);
+  --fill-2: oklch(0.967 0.002 265 / 0.085);
+  --fill-3: oklch(0.967 0.002 265 / 0.06);
+  --danger: oklch(0.68 0.19 27);
+  --ok: oklch(0.76 0.17 150);
+  --accent: var(--text);
+  --accent-text: var(--text);
+  --on-accent: oklch(0.172 0.005 265);
+  --skeleton: oklch(0.967 0.002 265 / 0.09);
+  --blur: saturate(130%) blur(16px);
+  --glass: oklch(0.255 0.006 265 / 0.76);
+  --glass-strong: oklch(0.255 0.006 265 / 0.92);
+  --glass-hi: oklch(1 0 0 / 0.3);
+  --glass-shadow: 0 2px 10px oklch(0 0 0 / 0.45), 0 12px 34px oklch(0 0 0 / 0.3);
+  --glass-border: oklch(1 0 0 / 0.1);
+  --puck: oklch(1 0 0 / 0.1);
+  --metadata: var(--muted);
   color-scheme: dark;
 }
 
@@ -302,12 +373,24 @@ input {
   flex-direction: column;
   height: 100dvh;
   overflow: hidden;
+
+  /* The jam strip is a third pill in the dock while this device is in a jam
+     (App.tsx sets .has-jam). --dock-h is redeclared here rather than at :root
+     because a custom property resolves its var()s against the element that
+     declares it — leaving it up there would read the :root value of --jam-h,
+     which is always 0. Everything that uses --dock-h lives inside .app. */
+  --jam-h: 0px;
+  --dock-h: calc(68px + 8px + var(--jam-h) + env(safe-area-inset-bottom));
+}
+
+.app.has-jam {
+  --jam-h: calc(40px + 8px); /* the strip, plus the dock's gap above it */
 }
 
 /* The mini player is a second floating pill above the tab bar, so the dock is
    taller whenever something is playing. App.tsx sets this class. */
 .app.has-mini {
-  --dock-h: calc(68px + 64px + 8px + 8px + env(safe-area-inset-bottom));
+  --dock-h: calc(68px + 64px + 8px + 8px + var(--jam-h) + env(safe-area-inset-bottom));
 }
 
 .screen {
@@ -354,36 +437,158 @@ input {
   max-width: 500px;
 }
 
-/* iOS large title (34/41, tracking +0.37) — AppleTokens.TitleLarge. */
+/* =========================================================================
+   TYPE SCALE
+
+   Seven steps, declared exactly once each. Before this block, roughly fifty
+   rules in this file hand-retyped their own font-size + line-height +
+   letter-spacing triple, which meant the "scale" was a convention rather
+   than a system and any change to it was a fifty-site search-and-replace.
+   A component rule below may still override ONE of these properties where
+   it genuinely deviates — but it no longer restates all three.
+
+   Tracking moved negative at the display sizes (+0.37px -> -0.5px). That is
+   Apple's optical value for SF Pro Display being traded for a tighter,
+   more set-than-rendered feel; at 34px it is the single most visible
+   typographic difference between this and a stock iOS screen.
+   ========================================================================= */
+
 h1 {
-  font-size: 34px;
-  line-height: 41px;
+  font-size: var(--fs-display);
+  line-height: 38px;
   font-weight: 700;
-  letter-spacing: 0.37px;
+  letter-spacing: -0.5px;
   margin: 2px 0 var(--item-gap);
 }
 
-/* One rung above AppleTokens.SectionHeader (22/28) — a deliberate "little
-   bigger" bump, not a token swap: Title1 (28/34) exists but compresses the
-   h1:h2 ratio from 1.55x to 1.21x and starts blurring the greeting/section
-   distinction, so this sits between the two pinned tokens instead. */
+/* h2 keeps its 24px. The original note here explained a deliberate 22->24
+   bump to keep the greeting (h1) and the section title clearly apart; that
+   intent is now served much harder by .sec-head below, which drops section
+   headers to an 11px catalogue label — a 34:11 relationship instead of
+   34:24. 24px survives for the places that are a real page-level title:
+   a playlist name, the Now Playing track. */
 h2 {
-  font-size: 24px;
-  line-height: 30px;
+  font-size: var(--fs-title);
+  line-height: 29px;
   font-weight: 700;
-  letter-spacing: 0.35px;
+  letter-spacing: -0.4px;
   margin: var(--section-gap) 0 10px;
+}
+
+/* THE CATALOGUE LABEL — the typographic half of the signature move. Small,
+   wide-tracked, uppercase; a filing-card label rather than a headline. This
+   is what makes a screen read as an index of a collection rather than a
+   feed, and it hands the whole 15-34px range back to actual content. */
+.t-label,
+.sec-head h2,
+.brand-name,
+.np-eyebrow,
+.featured-hero-eyebrow {
+  font-size: var(--fs-label);
+  line-height: 14px;
+  font-weight: 700;
+  letter-spacing: var(--tr-label);
+  text-transform: uppercase;
+}
+
+/* body — a settings row, a sheet item, the search field */
+.card-row,
+.sheet-item,
+.sheet-cancel,
+.search-field input {
+  font-size: var(--fs-body);
+  line-height: 22px;
+  letter-spacing: -0.4px;
+}
+
+/* item — a track title. The workhorse step. */
+.row-title,
+.tile-title,
+.hero-title,
+.sheet-title,
+.chip,
+.mini-open .row-title {
+  font-size: var(--fs-item);
+  line-height: 20px;
+  font-weight: 600;
+  letter-spacing: -0.2px;
+}
+
+/* …and its unemphasised twin: a trailing section action, a settings value */
+.sec-count,
+.card-row .value {
+  font-size: var(--fs-item);
+  line-height: 20px;
+  font-weight: 400;
+  letter-spacing: -0.2px;
+}
+
+/* meta — a subtitle, a hint, a banner, an empty state */
+.row-sub,
+.tile-sub,
+.hero-sub,
+.sheet-sub,
+.sheet-note,
+.banner,
+.empty,
+.row-expand,
+.listening-hint,
+.lyrics-note,
+.friend-status {
+  font-size: var(--fs-meta);
+  line-height: 17px;
+  letter-spacing: -0.08px;
+}
+
+/* micro — a tab label, a badge, a format pill */
+.tabbar button,
+.scrub-badge,
+.account-avatar,
+.friend-ball-badge,
+.mini-open .row-sub {
+  font-size: var(--fs-micro);
+  line-height: 14px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+}
+
+/* Every figure in this app is read in a column against other figures —
+   durations, sizes, counts, clock times. Proportional digits visibly fail to
+   line up and twitch as a timer counts. */
+.card-row .value,
+.scrub-times,
+.friend-profile-time,
+.log code {
+  font-variant-numeric: tabular-nums lining-nums;
 }
 
 .muted {
   color: var(--muted);
 }
 
+/* ------------------------------------------------------- empty state --- */
+
+/* Was a centred grey paragraph floating in whitespace — the weakest surface
+   in the app, and it is the FIRST thing a new install shows on four of six
+   screens. Now a real object: a ruled card, left-aligned and measure-capped
+   so the sentence reads as a sentence. No fabricated heading: this same
+   class carries error copy ("Could not load the catalogue") as well as true
+   empty states, and any fixed label would be wrong on one of them. */
 .empty {
+  display: block;
   color: var(--muted);
-  text-align: center;
-  padding: 48px 16px;
-  font-size: 15px;
+  text-align: left;
+  margin: 8px 0;
+  padding: 22px var(--row-inset) 24px;
+  border: 1px solid var(--border);
+  border-radius: var(--r-card);
+  background: var(--surface);
+  max-width: 46ch;
+}
+
+.empty b {
+  color: var(--text);
+  font-weight: 600;
 }
 
 /* --------------------------------------------------------- brand mark -- */
@@ -424,11 +629,6 @@ h2 {
 }
 
 .brand-name {
-  font-size: 13px;
-  line-height: 16px;
-  font-weight: 700;
-  letter-spacing: 0.02em;
-  text-transform: uppercase;
   color: var(--muted);
   /* RESPONSIVE ADDITION: never let the wordmark wrap and push the topbar past
      its 22px row height on a 320px screen. */
@@ -438,7 +638,7 @@ h2 {
 /* a little flipbook beside the title, a frame every 2.6s, bobbing in between
    so it reads as alive rather than a swapped static glyph */
 .mascot {
-  font-size: 13px;
+  font-size: var(--fs-meta);
   color: var(--muted);
   white-space: nowrap;
   /* RESPONSIVE ADDITION: the only variable-width item in the topbar, and some
@@ -472,19 +672,22 @@ h2 {
   }
 }
 
-/* small dot on the right of the topbar: green online, red offline */
+/* Network state in the topbar. A SQUARE, not a dot: under Sleeve the round
+   coloured dot is reserved for nothing at all, and a 8px square tile reads as
+   a status lamp on a panel. Semantic colour (--ok / --danger) is the only
+   chroma allowed in the chrome; it can never be mistaken for brand because
+   there is no brand colour. The accessible name carries the meaning too —
+   colour is never the only signal (Library.tsx's StatusPill). */
 .status-pill {
-  width: 9px;
-  height: 9px;
-  border-radius: 50%;
+  width: 8px;
+  height: 8px;
+  border-radius: 1px;
   flex: 0 0 auto;
   background: var(--danger);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--danger) 18%, transparent);
 }
 
 .status-pill.online {
-  background: #34c759; /* iOS systemGreen, both themes */
-  box-shadow: 0 0 0 3px color-mix(in srgb, #34c759 18%, transparent);
+  background: var(--ok);
 }
 
 /* Theme toggle is first in the topbar's right-aligned utility cluster — its
@@ -499,7 +702,8 @@ h2 {
   height: 22px;
   display: grid;
   place-items: center;
-  color: var(--accent);
+  color: var(--muted);
+  transition: color var(--dur-fade) ease-in-out;
 }
 
 .theme-toggle::before {
@@ -508,8 +712,10 @@ h2 {
   inset: -11px;
 }
 
+/* ink on press — rank by weight/contrast, not by hue, now that there is no
+   hue to rank with */
 .theme-toggle:active {
-  color: var(--accent-text);
+  color: var(--text);
 }
 
 /* The one indicator that cloud backup is signed in — blank (unrendered)
@@ -525,7 +731,6 @@ h2 {
   place-items: center;
   background: var(--accent);
   color: var(--on-accent);
-  font-size: 11px;
   font-weight: 700;
 }
 
@@ -541,80 +746,86 @@ h2 {
    inline chevron after its title instead of a "See All" link. */
 /* AppPage rhythm: header -> row = 16dp (headerBottom 6 + ItemSpacing 10),
    row -> next header = 24dp (SectionGap 14 + ItemSpacing 10). */
+/* A section header is a CATALOGUE HEADING: a small wide-tracked label, a
+   hairline rule running out to the screen edge, and the action at the end.
+   This replaces a 24px bold title plus an Apple-Music chevron — which was
+   the single biggest reason Home read as a generic media feed, because at
+   24px every shelf title competed with the 34px greeting above it.
+
+   The rule is what turns a stack of shelves into an index. It is a real
+   <span> (Library.tsx's SectionHead) rather than a pseudo-element, because
+   it has to flex between the label and the trailing action. */
 .sec-head {
   display: flex;
-  align-items: baseline;
-  gap: 8px;
-  margin: 24px 0 16px;
+  align-items: center;
+  gap: 12px;
+  margin: 30px 0 14px;
 }
 
 .sec-head h2 {
   margin: 0;
+  flex: 0 0 auto;
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+  color: var(--text);
 }
 
-.sec-chevron {
-  flex: 0 0 auto;
-  color: var(--muted); /* onSurfaceVariant */
-  transform: translateY(2px);
+.sec-rule {
+  flex: 1 1 auto;
+  min-width: 10px;
+  height: 1px;
+  background: var(--border);
 }
 
-/* The trailing section action ("Play all"): 15/20, Normal, 60% ink. */
+/* The trailing section action ("Play all"). */
 .sec-count {
-  margin-left: auto;
   flex: 0 0 auto;
-  font-size: 15px;
-  line-height: 20px;
-  letter-spacing: -0.23px;
-  font-weight: 400;
   color: var(--muted);
 }
 
 /* ------------------------------------------------------------ tab bar -- */
 
-/* FloatingNavBar: a glass capsule inset from the screen edge, with a filled
-   "puck" behind the selected tab rather than a tint on the icon alone. */
+/* A floating SLAB, not a capsule. The capsule dock + capsule mini-player
+   silhouette is what made this app recognisable as stock iOS from across the
+   room regardless of its colours, so the divergence has to happen in the
+   shape, not only in the palette. Glass is kept here because this genuinely
+   is floating over scrolling content — that is now the only thing glass
+   means in this stylesheet. */
 .tabbar {
   display: flex;
   align-items: center;
-  gap: 0; /* tab spacing = 0dp; the puck is what separates them */
-  height: 68px; /* NavBarRowHeight */
-  padding: 4px; /* tabBarContentPadding */
+  gap: 0; /* the ink block is what separates the tabs */
+  height: 64px;
+  padding: 5px;
   border-radius: var(--r-nav);
   background: var(--glass-strong);
   backdrop-filter: var(--blur);
   -webkit-backdrop-filter: var(--blur);
   border: 1px solid var(--glass-border);
-  box-shadow: var(--glass-shadow), inset 0 1px 0 var(--glass-hi);
+  box-shadow: var(--glass-shadow);
 }
 
 .tabbar button {
   flex: 1 1 0;
   min-width: 0;
-  height: 60px; /* rowHeight - 8 */
+  height: 54px;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 2px; /* icon -> label */
-  padding: 6px 4px;
-  border-radius: 30px; /* ContinuousCapsule: minDimension / 2 */
-  color: var(--text);
-  opacity: 0.82; /* unselected onSurface alpha */
-  font-size: 10px;
-  line-height: 12px;
-  font-weight: 500;
+  gap: 3px; /* icon -> label */
+  padding: 6px 2px;
+  border-radius: 9px;
+  color: var(--muted);
   transition: color var(--dur-fade) ease-in-out, background var(--dur-fade) ease-in-out,
-    opacity var(--dur-fade) ease-in-out, transform var(--dur-fade) var(--ease-snappy);
+    transform var(--dur-fade) var(--ease-snappy);
 }
 
 .tabbar button:active {
   transform: scale(0.94);
 }
-
 
 .tabbar button span {
   max-width: 100%;
@@ -623,11 +834,13 @@ h2 {
   white-space: nowrap;
 }
 
-/* the puck: White @ 0.10 dark / Black @ 0.10 light, behind the selected tab */
+/* THE INK BLOCK — the signature move, in its most-seen instance. The
+   selected tab is a solid block of full-contrast ink with the icon and label
+   knocked out of it. Not a 10%-opacity puck, not a tinted glyph: a stamp.
+   Selection in this app is always this, everywhere it appears. */
 .tabbar button[aria-current='page'] {
-  background: var(--puck);
-  color: var(--accent-text);
-  opacity: 1;
+  background: var(--accent);
+  color: var(--on-accent);
   font-weight: 700;
 }
 
@@ -639,15 +852,12 @@ h2 {
 }
 
 .row {
+  position: relative; /* the .is-playing ink rule anchors to this */
   display: flex;
   align-items: center;
   gap: 4px;
   width: 100%;
   min-height: 58px; /* Dimensions.ListItemHeight = 48 art + 5 + 5 */
-}
-
-.rows .row {
-  position: relative;
 }
 
 /* AppleTokens.divider: a hairline of the content colour at 12%, inset past the
@@ -692,22 +902,13 @@ h2 {
   gap: 3px; /* listrow title <-> subtitle */
 }
 
-/* Type.ItemTitle 15/20 */
 .row-title {
-  font-size: 15px;
-  line-height: 20px;
-  font-weight: 600;
-  letter-spacing: -0.23px;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
-/* Type.ItemSubtitle 13/18 */
 .row-sub {
-  font-size: 13px;
-  line-height: 18px;
-  letter-spacing: -0.08px;
   color: var(--metadata);
   white-space: nowrap;
   overflow: hidden;
@@ -717,6 +918,42 @@ h2 {
 .row[aria-disabled='true'] .row-title,
 .row[aria-disabled='true'] .row-sub {
   opacity: 0.45;
+}
+
+/* THE INK RULE — "this is the track that is loaded", in a list.
+
+   It used to be `color: var(--accent-text)` on the title, i.e. one pink word
+   in a column of white ones: low contrast, and indistinguishable from a
+   link. A 2px bar of ink down the leading edge is unmistakable at a glance,
+   survives any cover art behind it, and is the same stamp the tab bar uses.
+   Weight carries it too, so this is never colour-only. */
+.row.is-playing .row-title,
+.tile.is-playing .tile-title {
+  font-weight: 700;
+  color: var(--text);
+}
+
+.row.is-playing::after {
+  content: '';
+  position: absolute;
+  left: calc(-1 * var(--row-inset) / 2);
+  top: 7px;
+  bottom: 7px;
+  width: 2px;
+  border-radius: 1px;
+  background: var(--accent);
+  pointer-events: none;
+}
+
+/* the tile version: the bar sits under the cover, where a sleeve in a crate
+   would be the one pulled forward. The inset hairline is restated because a
+   box-shadow list replaces rather than extends .art's own. */
+.tile.is-playing .art {
+  box-shadow: 0 3px 0 0 var(--accent), inset 0 0 0 1px oklch(0.5 0 0 / 0.16);
+}
+
+.tile.is-playing .skel-art {
+  box-shadow: 0 3px 0 0 var(--accent);
 }
 
 .row-action {
@@ -744,7 +981,6 @@ h2 {
   min-height: 36px;
   padding: 4px 2px 8px 60px;
   color: var(--muted);
-  font-size: 13px;
   font-weight: 600;
   text-align: left;
 }
@@ -759,10 +995,16 @@ h2 {
 
 /* ----------------------------------------------------------- artwork --- */
 
+/* A sleeve. Square corners (--r-art is 2px now, not 8), and a hairline so a
+   cover whose own edges are near-white or near-black still has an edge
+   against the page. The hairline is inset rather than a border so it never
+   changes the box's size inside the fixed-width list column. */
 .art {
+  position: relative;
   flex: 0 0 auto;
-  border-radius: var(--r-art); /* Metrics.ArtworkCorner */
+  border-radius: var(--r-art);
   background: var(--surface-2);
+  box-shadow: inset 0 0 0 1px oklch(0.5 0 0 / 0.16);
   object-fit: cover;
   display: block;
 }
@@ -783,31 +1025,34 @@ h2 {
   display: none;
 }
 
+/* Not a pill and not glass. A chip here is always really a BUTTON — "Got
+   it", "Download all", "Delete all", a recent search — so it is drawn as
+   one: a square-cornered ink-outline stamp on the flat page. The capsule
+   shape and the blur both went; a settled control is not floating over
+   anything, and the capsule is the shape this redesign is moving away from. */
 .chip {
   flex: 0 0 auto;
   min-height: 40px;
-  padding: 9px 18px;
-  border-radius: 999px;
-  background: var(--glass);
-  backdrop-filter: var(--blur);
-  -webkit-backdrop-filter: var(--blur);
-  border: 1px solid var(--glass-border);
+  padding: 9px 16px;
+  border-radius: var(--r-ctl);
+  background: var(--surface);
+  border: 1px solid var(--border);
   color: var(--text);
-  font-size: 15px;
-  line-height: 20px;
-  font-weight: 600;
-  letter-spacing: -0.23px;
   white-space: nowrap;
-  transition: background var(--dur-fade) ease-in-out, color var(--dur-fade) ease-in-out;
+  transition: background var(--dur-fade) ease-in-out, color var(--dur-fade) ease-in-out,
+    border-color var(--dur-fade) ease-in-out, transform var(--dur-fade) var(--ease-snappy);
 }
 
-/* rememberGlobalAccentColors(): a selected pill takes the accent container
-   and the contrast-picked content color. */
+.chip:active {
+  transform: scale(0.96);
+}
+
+/* selected — the ink block again, same stamp as the tab bar */
 .chip[aria-pressed='true'],
 .chip[aria-checked='true'],
 .chip.on {
   background: var(--accent);
-  border-color: transparent;
+  border-color: var(--accent);
   color: var(--on-accent);
 }
 
@@ -852,100 +1097,122 @@ h2 {
   padding-inline: 2px;
 }
 
-.tile-title {
-  font-size: 15px;
-  line-height: 20px;
-  font-weight: 600;
-  letter-spacing: -0.23px;
-}
-
 .tile-sub {
-  font-size: 13px;
-  line-height: 18px;
-  letter-spacing: -0.08px;
   color: var(--metadata);
   margin-top: var(--text-gap);
 }
 
 /* ------------------------------------------------------- hero carousel -- */
 
-/* The one bold, "Committed" surface on an otherwise restrained Home — colour
-   is --fh-a, set inline from the featured track's own artwork (Library.tsx's
-   FeaturedHero), not an arbitrary decorative gradient, so it is earned rather
-   than applied. Falls back to the theme accent before the tint resolves. */
+/* THE FEATURED SLEEVE — the one bold surface on Home.
+
+   It was a 135deg two-stop gradient with a decorative porthole ring cut out
+   of it: a gradient blob with a circle on it, which is the single most
+   generic shape an AI-built media app produces, and which showed none of the
+   actual record it was advertising.
+
+   Now it is the record. A square cover at the leading edge, hard-butted
+   against an ink caption block that carries the label, the title, the artist
+   and the action — the way a sleeve meets its spine card in a rack. The one
+   remaining use of --fh-a (the cover's own sampled colour, from
+   useArtworkTint) is as the ground BEHIND the cover while it decodes, so
+   there is never a grey hole where the art will be; it is honest content
+   colour, not decoration. */
 .featured-hero {
   position: relative;
+  display: grid;
+  grid-template-columns: minmax(96px, 150px) 1fr;
+  align-items: stretch;
   overflow: hidden;
-  border-radius: var(--r-card-lg);
-  padding: 20px;
-  min-height: 150px;
-  display: flex;
-  flex-direction: column;
-  justify-content: flex-end;
+  border: 1px solid var(--border);
+  border-radius: var(--r-card);
   margin-bottom: var(--section-gap);
-  background: linear-gradient(135deg, var(--fh-a, var(--accent)), color-mix(in srgb, var(--fh-a, var(--accent)) 55%, #000));
-  color: #fff;
+  background: var(--surface);
+  color: var(--text);
 }
 
-/* a quiet porthole cutout, same trick as the reference card — decorative,
-   never meaningful, so it stays out of the accessibility tree */
-.featured-hero::after {
-  content: '';
-  position: absolute;
-  right: -30px;
-  top: 16px;
-  width: 120px;
-  height: 120px;
-  border-radius: 50%;
-  border: 14px solid #ffffff26;
-  pointer-events: none;
+.featured-hero-art {
+  width: 100%;
+  height: 100%;
+  min-height: 150px;
+  object-fit: cover;
+  display: block;
+  background: var(--fh-a, var(--surface-2));
+  border-radius: 0;
+  box-shadow: none;
+}
+
+.featured-hero-body {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 2px;
+  min-width: 0;
+  padding: 18px var(--row-inset);
 }
 
 .featured-hero-eyebrow {
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 2px;
-  text-transform: uppercase;
-  color: #ffffffb3;
+  color: var(--muted);
+  margin-bottom: 8px;
 }
 
+/* Display size, not 24px bold: this is the one thing on Home that is
+   allowed to be loud, and loudness here comes from scale, because it can no
+   longer come from colour. */
 .featured-hero-title {
-  font-size: 24px;
-  font-weight: 800;
-  letter-spacing: -0.3px;
-  /* RESPONSIVE ADDITION: keep clear of the ::after porthole by its real size,
-     not by a percentage. The circle sits 30px off the right edge and is 120px
-     wide, so it eats 90px of the padding box minus the 20px padding = 70px of
-     the content box, at any width. 75% under-cleared it at 320px (60px) and
-     threw away ~300px of usable title width on a 980px column. */
-  max-width: calc(100% - 80px);
-  margin: 2px 0 0;
+  font-size: var(--fs-title);
+  line-height: 27px;
+  font-weight: 700;
+  letter-spacing: -0.4px;
+  margin: 0;
+  /* two lines, then ellipsis — a long title must not push the action out */
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
 }
 
 .featured-hero-sub {
-  /* RESPONSIVE ADDITION: same porthole clearance as the title above. */
-  max-width: calc(100% - 80px);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: 13px;
-  color: #ffffffcc;
-  margin: 2px 0 14px;
+  font-size: var(--fs-meta);
+  line-height: 17px;
+  color: var(--muted);
+  margin: 3px 0 14px;
 }
 
+/* the ink block as a primary action */
 .featured-hero-btn {
   align-self: flex-start;
-  background: #fff;
-  color: #111;
+  background: var(--accent);
+  color: var(--on-accent);
   font-weight: 700;
-  font-size: 13px;
-  padding: 9px 22px;
-  border-radius: 18px;
+  font-size: var(--fs-meta);
+  letter-spacing: var(--tr-label);
+  text-transform: uppercase;
+  min-height: 36px;
+  padding: 10px 18px;
+  border-radius: var(--r-ctl);
   transition: transform var(--dur-fade) var(--ease-snappy);
 }
 
 .featured-hero-btn:active {
-  transform: scale(0.94);
+  transform: scale(0.95);
+}
+
+/* Below ~420px the two columns leave the caption about 14 characters, so the
+   sleeve goes full-bleed above its caption instead of beside it. */
+@media (max-width: 420px) {
+  .featured-hero {
+    grid-template-columns: 1fr;
+  }
+
+  .featured-hero-art {
+    aspect-ratio: 16 / 9;
+    min-height: 0;
+    border-bottom: 1px solid var(--border);
+  }
 }
 
 /* FigmaTopPickCard's rail: 16dp content padding, 10dp between cards.
@@ -965,15 +1232,18 @@ h2 {
 
 /* 242 x 323dp, 20dp corner, elevation 20 with black @ 0.16. Narrow phones get
    a viewport-relative width rather than a card wider than the screen. */
+/* 20px radius + a big diffuse drop shadow was a blob card. A sleeve-shaped
+   card instead: square corners, a hairline, no shadow at all. Elevation in
+   this system is glass-or-nothing, and this is settled content. */
 .hero-card {
   flex: 0 0 auto;
-  width: min(242px, 72vw);
+  width: min(230px, 70vw);
   display: flex;
   flex-direction: column;
-  border-radius: 20px;
+  border-radius: var(--r-card);
+  border: 1px solid var(--border);
   overflow: hidden;
-  box-shadow: 0 12px 28px #00000029;
-  text-align: center;
+  text-align: left;
   scroll-snap-align: center;
   transition: transform var(--dur-smooth) var(--ease-smooth);
 }
@@ -985,24 +1255,32 @@ h2 {
 .hero-card .art {
   width: 100%;
   border-radius: 0;
+  box-shadow: none;
 }
 
-/* The caption strip is not a surface: Convx fills it with the SAME artwork,
-   flipped vertically, blurred, and multiplied by #C7C7C7 — so it reads as the
-   cover continuing past its own edge. The text is always white on top. */
+/* The caption is still made OF the artwork — the same cover, flipped and
+   blurred, so the card reads as one object rather than a photo glued to a
+   label. That idea was the best thing about the old card and it survives
+   because it uses real content rather than decoration.
+
+   What changed: a hard hairline where the cover ends and the caption begins
+   (so the join is a deliberate edge rather than a soft fade), less blur and
+   no saturation boost (the glow was the slop part), left-aligned text, and
+   the text-shadow replaced with a flat scrim — a shadow on every glyph is
+   what made this read as a cheap overlay. */
 .hero-cap {
   position: relative;
   flex: 0 0 auto;
-  height: 81px;
+  height: 74px;
   display: flex;
   flex-direction: column;
-  align-items: center;
   justify-content: center;
   gap: var(--text-gap);
-  padding: 0 8px;
+  padding: 0 12px;
   overflow: hidden;
-  background: #3a3a3a; /* shows through while the mirrored copy decodes */
-  color: #ffffff;
+  border-top: 1px solid oklch(1 0 0 / 0.22);
+  background: oklch(0.26 0 0); /* shows through while the mirrored copy decodes */
+  color: oklch(0.99 0 0);
 }
 
 .hero-cap img {
@@ -1011,7 +1289,18 @@ h2 {
   width: 100%;
   z-index: 0;
   transform: scaleY(-1);
-  filter: blur(14px) brightness(0.78) saturate(1.1);
+  filter: blur(18px) brightness(0.55);
+  pointer-events: none;
+}
+
+/* one flat scrim, so contrast is a known quantity instead of depending on
+   how bright the bottom edge of this particular cover happens to be */
+.hero-cap::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  background: oklch(0 0 0 / 0.42);
   pointer-events: none;
 }
 
@@ -1021,25 +1310,15 @@ h2 {
   max-width: 100%;
 }
 
-.hero-title {
-  font-size: 15px;
-  line-height: 20px;
-  font-weight: 600;
-  letter-spacing: -0.23px;
+.hero-title,
+.hero-sub {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  text-shadow: 0 1px 3px #00000059;
 }
 
 .hero-sub {
-  font-size: 13px;
-  line-height: 18px;
-  letter-spacing: -0.08px;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  text-shadow: 0 1px 3px #00000059;
+  color: oklch(1 0 0 / 0.78);
 }
 
 /* The rest of a chart beyond its first 3 (HeroCard) tracks — a denser
@@ -1061,18 +1340,28 @@ h2 {
 
 /* one pill holding the magnifier, the field and the clear button, so the bar
    keeps its full width instead of giving a third of it to a submit button */
+/* A real edge at rest, not a tinted fill with a transparent border: a search
+   field has to look like somewhere you can type before you touch it, and the
+   recessed-fill-no-border treatment reads as a disabled chip on a flat page
+   the moment the page stops being iOS-grouped-grey. */
 .search-field {
   display: flex;
   align-items: center;
   gap: 8px;
   width: 100%;
-  min-height: 44px;
+  min-height: 46px;
   padding: 0 12px;
-  border-radius: 10px;
-  border: 1px solid transparent;
-  background: var(--fill-3);
+  border-radius: var(--r-ctl);
+  border: 1px solid var(--border);
+  background: var(--surface);
   color: var(--muted);
-  transition: background var(--dur-fade) ease-in-out;
+  transition: border-color var(--dur-fade) ease-in-out;
+}
+
+@media (hover: hover) {
+  .search-field:hover {
+    border-color: var(--muted);
+  }
 }
 
 .search-field input {
@@ -1082,22 +1371,25 @@ h2 {
   border: 0;
   background: none;
   color: var(--text);
-  font-size: 17px; /* iOS zooms the page in on anything smaller */
-  letter-spacing: -0.43px;
+  /* --fs-body is 17px: iOS zooms the page in on anything smaller */
 }
 
+/* --muted, not --faint: placeholder text is text, and WCAG does not exempt
+   it. --faint is 3.5:1 on paper. */
 .search-field input::placeholder {
-  color: var(--faint);
+  color: var(--muted);
+  opacity: 1;
 }
 
 .search-field input:focus {
   outline: none;
 }
 
-/* the whole pill lights up, not the bare input inside it */
+/* the whole field lights up, not the bare input inside it */
 .search-field:focus-within {
-  outline: 3px solid var(--accent);
+  outline: 2px solid var(--accent);
   outline-offset: 2px;
+  border-color: var(--text);
 }
 
 /* Safari draws its own clear button on type=search; ours is the accessible one */
@@ -1124,17 +1416,15 @@ h2 {
 
 /* ---------------------------------------------------------- settings --- */
 
-/* An iOS inset grouped list: cards on the grouped background. Same glass
-   recipe as the dock/sheet, so a settled surface reads consistently with a
-   floating one rather than switching to flat colour the moment it stops
-   moving. */
+/* A grouped list. FLAT now, not glass: this card is settled content sitting
+   on the page, and the whole point of the elevation rule in this system is
+   that glass means "floating over scrolling content". It was also carrying a
+   hairline border AND an inset highlight AND a blur — three elevation cues
+   on one static box. One cue: the hairline. */
 .card {
-  background: var(--glass);
-  backdrop-filter: var(--blur);
-  -webkit-backdrop-filter: var(--blur);
-  border: 1px solid var(--glass-border);
+  background: var(--surface);
+  border: 1px solid var(--border);
   border-radius: var(--r-card);
-  box-shadow: inset 0 1px 0 var(--glass-hi);
   overflow: hidden;
 }
 
@@ -1144,11 +1434,9 @@ h2 {
   justify-content: space-between;
   gap: 12px;
   width: 100%;
-  min-height: 48px;
-  padding: 10px var(--row-inset);
+  min-height: 50px;
+  padding: 11px var(--row-inset);
   text-align: left;
-  font-size: 17px;
-  letter-spacing: -0.43px;
 }
 
 /* inset separator: iOS starts the rule at the content, not the card edge.
@@ -1183,16 +1471,10 @@ button.card-row:active {
   background: var(--fill-3);
 }
 
+/* right-aligned, tabular (see the type scale's numeric rule) */
 .card-row .value {
   color: var(--muted);
-  font-size: 15px;
-  letter-spacing: -0.23px;
   text-align: right;
-  /* These are almost all numbers — sizes, counts, clock times — stacked in a
-     right-aligned column where proportional digits visibly fail to line up.
-     Same pattern .scrub-times already used, which was the only place in the
-     stylesheet that had it. */
-  font-variant-numeric: tabular-nums lining-nums;
 }
 
 /* A friend row is a .card-row whose label carries a face. The avatar is the
@@ -1245,7 +1527,7 @@ button.card-row:active {
   backdrop-filter: var(--blur);
   -webkit-backdrop-filter: var(--blur);
   border: 1px solid var(--glass-border);
-  box-shadow: var(--glass-shadow), inset 0 1px 0 var(--glass-hi);
+  box-shadow: var(--glass-shadow);
   color: var(--text);
   transition: transform var(--dur-fade) var(--ease-snappy), background var(--dur-fade) ease-in-out;
 }
@@ -1365,9 +1647,6 @@ button.card-row:active {
   align-items: center;
   gap: 6px;
   color: var(--muted);
-  font-size: 13px;
-  line-height: 17px;
-  letter-spacing: -0.08px;
 }
 
 /* the profile card: art, track, a bar that moves, and one action */
@@ -1400,11 +1679,6 @@ button.card-row:active {
   line-height: 16px;
 }
 
-/* a clock counting up once a second — proportional digits make it twitch */
-.friend-profile-time {
-  font-variant-numeric: tabular-nums lining-nums;
-}
-
 .friend-progress {
   display: block;
   height: 3px;
@@ -1435,9 +1709,6 @@ button.card-row:active {
    of explanation before anyone would feel safe turning it on. */
 .listening-hint {
   display: block;
-  font-size: 13px;
-  line-height: 17px;
-  letter-spacing: -0.08px;
   margin-top: 2px;
   max-width: 30ch;
 }
@@ -1456,10 +1727,53 @@ button.card-row:disabled {
   cursor: default;
 }
 
+/* ----------------------------------------------------------- jam bar --- */
+
+/* The top pill of the dock while a jam is on (src/ui/JamBar.tsx). Shorter and
+   quieter than the mini player below it: this says who you are listening
+   *with*, the mini player still says what is playing. Its 40px is half of
+   .app.has-jam's --jam-h — the other 8px is the dock's own gap. */
+.jam-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 40px;
+  padding: 0 6px 0 12px;
+  /* a slab, like the mini player and tab bar below it — see --r-nav */
+  border-radius: var(--r-ctl);
+  background: var(--glass-strong);
+  backdrop-filter: var(--blur);
+  -webkit-backdrop-filter: var(--blur);
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--glass-shadow);
+  color: var(--text);
+}
+
+.jam-live {
+  display: flex;
+  flex: 0 0 auto;
+}
+
+/* The one thing that may be squeezed — a long name gives way to the faces and
+   the Leave button, which are the two things you actually reach for. */
+.jam-label {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--fs-meta);
+}
+
+.jam-leave {
+  flex: 0 0 auto;
+}
+
 /* ------------------------------------------------------- mini player --- */
 
-/* FloatingMiniPlayer: a detached glass capsule above the tab bar, not a strip
-   welded to it. It carries its own blur because the dock no longer has one. */
+/* A detached glass SLAB above the tab bar, not a strip welded to it. It
+   carries its own blur because the dock no longer has one. Was a capsule;
+   see --r-nav for why the floating chrome is square-ended now. */
 .mini {
   position: relative;
   display: flex;
@@ -1467,13 +1781,13 @@ button.card-row:disabled {
   gap: 0;
   height: 64px; /* Metrics.MiniPlayerHeight */
   padding: 8px 12px; /* row padding v8 / h12 */
-  border-radius: var(--r-mini); /* capsule */
+  border-radius: var(--r-mini);
   overflow: hidden;
   background: var(--glass-strong);
   backdrop-filter: var(--blur);
   -webkit-backdrop-filter: var(--blur);
   border: 1px solid var(--glass-border);
-  box-shadow: var(--glass-shadow), inset 0 1px 0 var(--glass-hi);
+  box-shadow: var(--glass-shadow);
   transform: translateY(0);
   opacity: 1;
   transition: transform var(--dur-smooth) var(--ease-smooth), opacity var(--dur-fade) ease-in-out;
@@ -1492,12 +1806,27 @@ button.card-row:disabled {
   }
 }
 
-.mini-progress {
+/* Sits in a visible unplayed track rather than floating on nothing, so the
+   bar reads as "2:10 of 4:05" rather than as an arbitrary line that happens
+   to be short. Ink, like every other state marker in this system. */
+.mini::after {
+  content: '';
   position: absolute;
   bottom: 0;
   left: 0;
+  right: 0;
   height: 2px;
-  background: var(--accent-text);
+  background: var(--fill-3);
+  pointer-events: none;
+}
+
+.mini-progress {
+  position: absolute;
+  z-index: 1;
+  bottom: 0;
+  left: 0;
+  height: 2px;
+  background: var(--accent);
   transition: width 0.25s linear;
 }
 
@@ -1510,20 +1839,11 @@ button.card-row:disabled {
   height: 100%;
   margin-right: 10px; /* text -> controls */
   text-align: left;
-  border-radius: 20px;
-}
-
-/* Type.MiniPlayerTitle 15/20, Type.MiniPlayerArtist 11/13 */
-.mini-open .row-title {
-  font-size: 15px;
-  line-height: 20px;
+  border-radius: var(--r-ctl);
 }
 
 .mini-open .row-sub {
-  font-size: 11px;
-  line-height: 13px;
-  letter-spacing: 0.06px;
-  color: color-mix(in srgb, var(--text) 70%, transparent);
+  color: var(--muted);
 }
 
 /* Metrics.MiniPlayerControlSize = 36dp — but a 44px touch target is not
@@ -1657,14 +1977,15 @@ button.card-row:disabled {
   }
 }
 
-/* Player_v2's grab handle: 54 x 5dp, r 2.5dp, adaptivePrimary @ 0.30. */
+/* A hard 2px bar rather than a 5px rounded pill — the same bar shape the
+   playing-row marker and the mini-player progress use. */
 .np-grab {
   flex: 0 0 auto;
-  width: 54px;
-  height: 5px;
-  border-radius: 2.5px;
-  background: color-mix(in srgb, var(--np-ink) 30%, transparent);
-  margin: 8px auto;
+  width: 44px;
+  height: 2px;
+  border-radius: 1px;
+  background: color-mix(in srgb, var(--np-ink) 38%, transparent);
+  margin: 9px auto 5px;
 }
 
 .np-head {
@@ -1680,7 +2001,7 @@ button.card-row:disabled {
   height: 44px;
   display: grid;
   place-items: center;
-  border-radius: 22px;
+  border-radius: var(--r-ctl);
   color: var(--np-ink);
   transition: background var(--dur-fade) ease-in-out;
 }
@@ -1694,11 +2015,6 @@ button.card-row:disabled {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: 12px;
-  line-height: 16px;
-  font-weight: 600;
-  letter-spacing: 0.6px;
-  text-transform: uppercase;
   color: var(--np-ink-2);
 }
 
@@ -1754,6 +2070,18 @@ button.card-row:disabled {
   overflow: hidden;
 }
 
+/* THE PAYOFF.
+
+   Every other screen in this app is achromatic by design — the chrome is
+   paper or graphite and the only colour on screen belongs to the covers.
+   This screen is the exception, and it is the exception on purpose: open the
+   player and the record floods it. --np-tint and --np-ink are sampled from
+   the artwork itself (artworkTint.ts), so the colour is the record's, not a
+   theme's. That contrast between a grey app and a coloured player is the
+   emotional move the whole palette decision exists to set up.
+
+   The machinery below predates this redesign and is kept as-is; what changed
+   is the sleeve (square, hairline, one shadow) and the grab handle. */
 .np-art .art {
   /* an explicit height, not aspect-ratio, is what keeps this square: Artwork's
      inline style sets width + aspect-ratio, and aspect-ratio only fills in a
@@ -1766,9 +2094,11 @@ button.card-row:disabled {
   max-height: 100%;
   object-fit: cover;
   background: var(--np-fill);
-  /* Player_v2: artwork corner 12dp, thumbnail shadow elevation 8dp. */
-  border-radius: 12px;
-  box-shadow: 0 8px 24px #00000073, 0 2px 6px #0000003d;
+  /* A sleeve: 2px corners, ONE shadow (not a stacked pair), and a hairline
+     of the page's own ink so a near-black or near-white cover still has an
+     edge against the tinted ground behind it. */
+  border-radius: var(--r-art);
+  box-shadow: 0 16px 40px oklch(0 0 0 / 0.42), inset 0 0 0 1px oklch(1 0 0 / 0.14);
 }
 
 /* title / artist on the left, the two round glass actions on the right */
@@ -1785,22 +2115,19 @@ button.card-row:disabled {
   min-width: 0;
 }
 
+/* the one place --fs-title still earns its 24px: a real page-level title */
 .np-meta h2 {
   margin: 0;
-  font-size: 22px;
-  line-height: 28px;
-  font-weight: 700;
-  letter-spacing: 0.35px;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 .np-meta p {
-  margin: 1px 0 0;
-  font-size: 17px;
+  margin: 2px 0 0;
+  font-size: var(--fs-body);
   line-height: 22px;
-  letter-spacing: -0.43px;
+  letter-spacing: -0.4px;
   color: var(--np-ink-2);
   overflow: hidden;
   text-overflow: ellipsis;
@@ -1813,7 +2140,7 @@ button.card-row:disabled {
   height: 44px;
   display: grid;
   place-items: center;
-  border-radius: 22px;
+  border-radius: var(--r-ctl);
   background: var(--np-fill-2);
   color: var(--np-ink);
   transition: background var(--dur-fade) ease-in-out, transform var(--dur-fade) var(--ease-snappy);
@@ -1823,11 +2150,11 @@ button.card-row:disabled {
   transform: scale(0.92);
 }
 
-/* Liked state reuses the theme accent (the logo's own colour) rather than
-   introducing a one-off red — same hue the rest of the app already means
-   "this is the one highlighted thing". */
+/* Liked is signalled by the glyph itself (Icon's `heart` vs `heart-filled`),
+   so this only has to be full-strength ink — and on this screen "ink" means
+   the colour sampled from the cover, never the page's own --accent. */
 .np-round .liked {
-  color: var(--accent);
+  color: var(--np-ink);
 }
 
 /* Cupertino scrubber: a thin capsule track with no knob at rest. Styling the
@@ -1863,13 +2190,13 @@ button.card-row:disabled {
     color-mix(in srgb, var(--np-ink) 30%, transparent) 0
   );
   background-clip: content-box;
-  border-radius: 999px;
+  border-radius: 2px;
 }
 
 /* same gradient again, but on the track, which can take the capsule radius */
 .scrub input[type='range']::-webkit-slider-runnable-track {
   height: 7px;
-  border-radius: 999px;
+  border-radius: 2px;
   background: linear-gradient(
     to right,
     var(--np-ink) calc(var(--p, 0) * 100%),
@@ -1901,7 +2228,7 @@ button.card-row:disabled {
 .scrub input[type='range']::-moz-range-track,
 .np-volume input[type='range']::-moz-range-track {
   height: 7px;
-  border-radius: 999px;
+  border-radius: 2px;
   background: color-mix(in srgb, var(--np-ink) 30%, transparent);
 }
 
@@ -1912,7 +2239,7 @@ button.card-row:disabled {
 .scrub input[type='range']::-moz-range-progress,
 .np-volume input[type='range']::-moz-range-progress {
   height: 7px;
-  border-radius: 999px;
+  border-radius: 2px;
   background: var(--np-ink);
 }
 
@@ -1945,21 +2272,17 @@ button.card-row:disabled {
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  font-size: 12px;
+  font-size: var(--fs-micro);
   line-height: 16px;
-  font-variant-numeric: tabular-nums;
   color: var(--np-ink-2);
   margin-top: 2px;
 }
 
 /* the centred quality/format pill between the two timestamps */
 .scrub-badge {
-  padding: 2px 9px;
-  border-radius: 999px;
+  padding: 3px 8px;
+  border-radius: 3px;
   background: var(--np-fill-2);
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.07px;
   color: var(--np-ink);
   text-transform: none;
 }
@@ -1984,7 +2307,7 @@ button.card-row:disabled {
   height: 61px;
   display: grid;
   place-items: center;
-  border-radius: 31px;
+  border-radius: 12px;
   color: var(--np-ink);
   transition: background var(--dur-fade) ease-in-out, transform var(--dur-fade) var(--ease-snappy);
 }
@@ -1998,7 +2321,7 @@ button.card-row:disabled {
   flex: 0 0 auto;
   width: 72px;
   height: 72px;
-  border-radius: 36px;
+  border-radius: 14px;
 }
 
 .np-volume {
@@ -2028,12 +2351,12 @@ button.card-row:disabled {
     color-mix(in srgb, var(--np-ink) 30%, transparent) 0
   );
   background-clip: content-box;
-  border-radius: 999px;
+  border-radius: 2px;
 }
 
 .np-volume input[type='range']::-webkit-slider-runnable-track {
   height: 10px;
-  border-radius: 999px;
+  border-radius: 2px;
   background: linear-gradient(
     to right,
     var(--np-ink) calc(var(--v, 1) * 100%),
@@ -2123,10 +2446,10 @@ button.card-row:disabled {
   width: 100%;
   padding: 8px 4px;
   text-align: left;
-  font-size: 22px;
-  line-height: 28px;
+  font-size: var(--fs-title);
+  line-height: 30px;
   font-weight: 700;
-  letter-spacing: 0.35px;
+  letter-spacing: -0.4px;
   color: var(--np-ink);
   opacity: 0.4;
   transition: opacity var(--dur-smooth) var(--ease-smooth), transform var(--dur-smooth) var(--ease-smooth);
@@ -2145,7 +2468,6 @@ button.card-row:disabled {
 .lyrics-note {
   margin: 10px 0;
   text-align: center;
-  font-size: 13px;
   color: var(--np-ink-2, var(--muted));
 }
 
@@ -2157,7 +2479,7 @@ button.card-row:disabled {
 
 .dl-ring {
   /* the unfilled ring alone reads as "nothing is happening" */
-  color: var(--accent-text);
+  color: var(--accent);
 }
 
 /* ------------------------------------------------------------- sheet --- */
@@ -2190,7 +2512,7 @@ button.card-row:disabled {
   backdrop-filter: var(--blur);
   -webkit-backdrop-filter: var(--blur);
   border: 1px solid var(--border);
-  box-shadow: 0 18px 50px #00000059, inset 0 1px 0 var(--glass-hi);
+  box-shadow: var(--glass-shadow);
   color: var(--text);
   animation: sheet-rise var(--dur-smooth) var(--ease-smooth);
 }
@@ -2213,10 +2535,7 @@ button.card-row:disabled {
 }
 
 .sheet-title {
-  font-size: 15px;
-  line-height: 20px;
   font-weight: 700;
-  letter-spacing: -0.23px;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -2224,9 +2543,6 @@ button.card-row:disabled {
 
 .sheet-sub,
 .sheet-note {
-  font-size: 13px;
-  line-height: 18px;
-  letter-spacing: -0.08px;
   color: var(--muted);
 }
 
@@ -2265,9 +2581,11 @@ button.card-row:disabled {
 
 /* "New playlist" creates something; every row below it just toggles
    membership in something that already exists — different enough actions
-   that looking identical was the actual bug, not a style preference. */
+   that looking identical was the actual bug, not a style preference. It was
+   ranked by hue; with no brand hue left it is ranked by WEIGHT, which is the
+   mechanism that should have been carrying it anyway. */
 .sheet-item-accent {
-  color: var(--accent-text);
+  font-weight: 700;
 }
 
 .sheet-divider {
@@ -2282,10 +2600,8 @@ button.card-row:disabled {
   width: 100%;
   min-height: 52px;
   padding: 0 14px;
-  border-radius: 10px;
+  border-radius: var(--r-ctl);
   text-align: left;
-  font-size: 17px;
-  letter-spacing: -0.43px;
   font-weight: 500;
   transition: background var(--dur-fade) ease-in-out;
 }
@@ -2313,10 +2629,8 @@ button.card-row:disabled {
   min-height: 52px;
   margin-top: 4px;
   border-top: 1px solid var(--border);
-  font-size: 17px;
-  letter-spacing: -0.43px;
   font-weight: 600;
-  color: var(--accent-text);
+  color: var(--text);
 }
 
 /* "Name this playlist" as an in-sheet form, not a native window.prompt(). */
@@ -2370,25 +2684,21 @@ button.card-row:disabled {
 
 .log code {
   color: var(--muted);
-  font-size: 11px;
-  /* a column of clock times down the left of the log — they must align */
-  font-variant-numeric: tabular-nums lining-nums;
+  font-size: var(--fs-micro);
 }
 
 /* ------------------------------------------------------------ banner --- */
 
+/* A notice, not a floating object — flat, and marked with a 2px ink rule at
+   the leading edge. Same bar the playing row uses: in this system a short
+   ink bar always means "pay attention to this one". */
 .banner {
   margin: 0 0 14px;
-  padding: 13px 15px;
-  border-radius: var(--r-card);
-  background: var(--glass);
-  backdrop-filter: var(--blur);
-  -webkit-backdrop-filter: var(--blur);
-  border: 1px solid var(--glass-border);
-  box-shadow: inset 0 1px 0 var(--glass-hi);
-  font-size: 13px;
-  line-height: 18px;
-  letter-spacing: -0.08px;
+  padding: 13px 15px 13px 16px;
+  border-radius: var(--r-ctl);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-left: 2px solid var(--accent);
   color: var(--muted);
 }
 
@@ -2425,8 +2735,8 @@ button.card-row:disabled {
   -webkit-backdrop-filter: var(--blur);
   border: 1px solid var(--border);
   color: var(--text);
-  font-size: 14px;
-  box-shadow: var(--glass-shadow), inset 0 1px 0 var(--glass-hi);
+  font-size: var(--fs-meta);
+  box-shadow: var(--glass-shadow);
   animation: rise 0.18s var(--ease-smooth);
 }
 
@@ -2440,7 +2750,7 @@ button.card-row:disabled {
   border-radius: var(--r-ctl);
   background: var(--accent);
   color: var(--on-accent);
-  font-size: 13px;
+  font-size: var(--fs-meta);
   font-weight: 700;
 }
 
@@ -2472,12 +2782,13 @@ button.card-row:disabled {
   animation: skel-glow 2.6s ease-in-out infinite;
 }
 
-/* matches h2: same height and the same rhythm, so the real titles land
-   exactly where the placeholders were */
+/* Matches .sec-head exactly — same height and the same margins — so the real
+   catalogue labels land where the placeholders were and no shelf jumps. It
+   tracked h2's old 30px, which is now 16px too tall. */
 .skeleton-title {
-  height: 30px;
-  margin: var(--section-gap) 0 10px;
-  border-radius: 6px;
+  height: 14px;
+  margin: 30px 0 14px;
+  border-radius: 2px;
 }
 
 .skeleton-line {
@@ -2572,14 +2883,28 @@ button.card-row:disabled {
 
 /* ------------------------------------------------------------- focus --- */
 
-/* Keyboard users get a ring everywhere; pointer users never see it. */
+/* Keyboard users get a ring everywhere; pointer users never see it.
+
+   TWO-TONE, and that is load-bearing here rather than a flourish. The ring
+   used to be the brand pink, which was guaranteed to contrast against both
+   themes. The ring is now full-contrast INK — which is invisible the moment
+   it lands on the one thing it most needs to be visible on: an ink-filled
+   selected tab, chip or primary button. The 2px of page colour between the
+   element and the ink ring (the box-shadow, sitting in the outline's offset
+   gap) separates them in every combination, on paper and on graphite.
+
+   Nothing in this system needed a chromatic token for this; it needed the
+   ring drawn properly. */
 :focus-visible {
-  outline: 3px solid var(--accent);
+  outline: 2px solid var(--accent);
   outline-offset: 2px;
+  box-shadow: 0 0 0 2px var(--bg);
 }
 
+/* on the player the ink is the cover's, and the ground is the cover's tint */
 .nowplaying :focus-visible {
   outline-color: var(--np-ink);
+  box-shadow: 0 0 0 2px var(--np-tint);
 }
 
 /* ------------------------------------------------------------- hover --- */

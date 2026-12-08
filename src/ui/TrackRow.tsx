@@ -27,7 +27,10 @@ export function TrackRow({
   right?: ReactNode
 }): JSX.Element {
   return (
-    <div className="row" aria-disabled={disabled || undefined}>
+    // `is-playing` draws the ink rule down the row's leading edge (styles.css).
+    // It used to be an inline accent colour on the title, which under the
+    // achromatic palette would now be no visible state at all.
+    <div className={active ? 'row is-playing' : 'row'} aria-disabled={disabled || undefined}>
       <button
         type="button"
         className="row-main"
@@ -35,12 +38,10 @@ export function TrackRow({
         onClick={() => onSelect?.(track)}
         aria-label={`Play ${track.title} by ${track.artist}`}
       >
-        {/* Dimensions.ListThumbnailSize 48dp, ListRowArtShape 5dp */}
-        <Artwork src={artworkSrc ?? track.artworkUrl} size={48} alt="" radius={5} seed={track.id} />
+        {/* Dimensions.ListThumbnailSize 48dp; corner comes from --r-art */}
+        <Artwork src={artworkSrc ?? track.artworkUrl} size={48} alt="" seed={track.id} />
         <span className="row-text">
-          <span className="row-title" style={active ? { color: 'var(--accent-text)' } : undefined}>
-            {track.title}
-          </span>
+          <span className="row-title">{track.title}</span>
           <span className="row-sub">{subtitle ?? `${track.artist}${track.album ? ` · ${track.album}` : ''}`}</span>
         </span>
       </button>

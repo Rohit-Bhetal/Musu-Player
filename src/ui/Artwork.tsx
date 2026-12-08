@@ -1,10 +1,10 @@
 import type { CSSProperties, JSX } from 'react'
 import { Icon } from './Icon'
 
-// A hashed, stable two-colour gradient for the no-art placeholder, so a
-// catalogue of tracks/playlists with no cover art reads as distinct coloured
-// identities instead of a wall of identical grey boxes. >>> 0 keeps the hash
-// unsigned so `% 360` never goes negative.
+// A hashed, stable tone for the no-art placeholder, so a catalogue of
+// tracks/playlists with no cover art reads as distinct identities instead of
+// a wall of identical grey boxes. >>> 0 keeps the hash unsigned so `% 360`
+// never goes negative.
 function hashHue(seed: string): number {
   let h = 0
   for (let i = 0; i < seed.length; i++) h = (h * 31 + seed.charCodeAt(i)) >>> 0
@@ -12,11 +12,16 @@ function hashHue(seed: string): number {
 }
 
 /** Exported so anything with its own placeholder box — Playlists' row icon,
- * for one — can use the same hashed identity colour instead of a flat grey. */
-export function placeholderGradient(seed: string): string {
-  const hueA = hashHue(seed)
-  const hueB = (hueA + 55) % 360
-  return `linear-gradient(135deg, hsl(${hueA} 65% 55%), hsl(${hueB} 65% 42%))`
+ * for one — can use the same hashed identity colour instead of a flat grey.
+ *
+ * Flat, and deliberately low-chroma (0.055, a tint rather than a hue). It was
+ * a 135deg two-stop gradient at 65% saturation, which put a wall of saturated
+ * gradient squares next to real cover art — the loudest thing on a screen
+ * being the tracks that have no artwork. A missing sleeve should read as a
+ * blank sleeve, not as the brightest record in the crate. L 0.45 keeps the
+ * knocked-out glyph above 3:1 at every hue. */
+export function placeholderTint(seed: string): string {
+  return `oklch(0.45 0.055 ${hashHue(seed)})`
 }
 
 /** `size` is any CSS length; the box is always square. */
@@ -39,7 +44,9 @@ export function Artwork({
   const style: CSSProperties = {
     width: size,
     aspectRatio: '1 / 1',
-    borderRadius: radius ?? (typeof size === 'number' ? Math.max(6, size * 0.05) : 16),
+    // --r-art, not a size-proportional curve: artwork is a sleeve and a
+    // sleeve has square corners at every size. See styles.css's shape block.
+    borderRadius: radius ?? 'var(--r-art)',
   }
   if (!src) {
     return (
@@ -49,8 +56,8 @@ export function Artwork({
           ...style,
           display: 'grid',
           placeItems: 'center',
-          color: seed ? '#ffffffd9' : 'var(--muted)',
-          background: seed ? placeholderGradient(seed) : undefined,
+          color: seed ? 'oklch(1 0 0 / 0.92)' : 'var(--muted)',
+          background: seed ? placeholderTint(seed) : undefined,
         }}
       >
         <Icon name="music" size={typeof size === 'number' ? Math.min(28, size * 0.4) : 48} />

@@ -27,8 +27,8 @@ export function MiniPlayer({ onOpen }: { onOpen: () => void }): JSX.Element | nu
     <div className={tucked ? 'mini mini-tucked' : 'mini'} aria-hidden={tucked || undefined} inert={tucked || undefined}>
       <MiniProgress />
       <button type="button" className="mini-open" onClick={onOpen} aria-label={`Now playing: ${track.title}. Open full player`}>
-        {/* Metrics.MiniPlayerArtworkSize = 38dp, ArtworkCorner = 8dp */}
-        <Artwork src={track.artworkUrl} size={38} alt="" radius={8} seed={track.id} />
+        {/* Metrics.MiniPlayerArtworkSize = 38dp; corner comes from --r-art */}
+        <Artwork src={track.artworkUrl} size={38} alt="" seed={track.id} />
         <span className="row-text">
           <span className="row-title">{track.title}</span>
           <span className="row-sub">{track.artist}</span>

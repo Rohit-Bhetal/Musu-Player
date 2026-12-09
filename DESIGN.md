@@ -199,69 +199,93 @@ This is the part most worth understanding before editing anything:
 
 | Token | Value | Used for |
 |---|---|---|
-| `--grad-brand` | 135° sweep, **two stops, literal** — see below | **every fill** you knock type out of |
-| `--accent` | `0.7087 0.1795 7.62` flat (`#fa698c`) | the fill's flat fallback (`--color-primary`) |
-| `--accent-text` | `0.45 0.175 7.62` L / `0.8 0.115 7.62` D | **every line and every coloured word** |
-| `--on-accent` | `0.205 0.012 7.62` — **dark ink**, no theme pair | the type knocked out of the fill |
-| `--grad-ambient` | the same two colours plus their midpoint, literal | the page ground, behind everything |
+| `--grad-brand` | 90° sweep, **three stops, literal** — see below | **every fill** you knock type out of |
+| `--accent` | `0.6831 0.1409 21.45` (`#e37272`) — *the sweep's own 50% stop* | the fill's flat fallback (`--color-primary`) |
+| `--accent-text` | `0.45 0.175 21.45` L / `0.80 0.113 21.45` D | **every line and every coloured word** |
+| `--on-accent` | `0.24 0.08 21.45` (`#3d090d`) — **dark brand wine**, no theme pair | the type knocked out of the fill |
+| `--grad-ambient` | the same three colours as blooms, literal | the page ground, behind everything |
 
-#### The gradient is a two-stop range, given by the owner, and it is literal
+#### The gradient is a three-stop range, given by the owner, and it is literal
 
-> "the gradient use this #F779AD to #FA5966 use this ranged gradient"
+Handed over as a CSS gradient-picker's output:
 
-| sRGB | OKLCH (recomputed here, sRGB → linear → OKLab → OKLCH) | |
+```
+linear-gradient(90deg, hsla(345,100%,73%,1) 0%,
+                       hsla(0,67%,67%,1)   50%,
+                       hsla(331,58%,60%,1) 100%)
+```
+
+| HSL | sRGB | OKLCH (recomputed here, HSL → sRGB → linear → OKLab → OKLCH) | |
+|---|---|---|---|
+| `hsl(345,100%,73%)` | `#ff7598` | `0.7349 0.1705 **6.35**` | coral pink |
+| `hsl(0,67%,67%)` | `#e37272` | `0.6831 0.1409 **21.45**` | warm red |
+| `hsl(331,58%,60%)` | `#d45e97` | `0.6445 0.1605 **352.37**` | magenta rose |
+
+All three round-trip back to their exact hex, and all three are inside sRGB
+**by construction** — HSL cannot name a colour outside it, so the gamut check
+that caught two clipped values two passes ago cannot fail here.
+
+**This refines the two-stop range rather than replacing the idea.** Same
+family: the old arc ran `355.86 → 19.39`, this one `352.37 → 6.35 → 21.45`.
+What actually changed is a third stop and a 90° sweep instead of 135°.
+Everything the two-stop pass established still holds, so the sections below
+are **re-measured against the new stops, not re-argued**.
+
+#### Status hues: neither moves, and the margin got 2° tighter
+
+| | vs `--danger` 72 | vs `--ok` 150 |
 |---|---|---|
-| `#F779AD` | `0.7357 0.1631 **355.86**` | coral pink |
-| `#FA5966` | `0.6816 0.1958 **19.39**` | warm red |
+| `#ff7598` H 6.35 | 65.7° | 143.7° |
+| `#e37272` H 21.45 | **50.6°** | 128.6° |
+| `#d45e97` H 352.37 | 79.6° | 157.6° |
 
-Both round-trip back to their exact hex.
+50.6° is the tightest pair in the system — 2.0° tighter than the two-stop
+range, because the warm end moved from 19.39 to 21.45 — and still clears the
+45° floor this file has used since Sleeve. `--danger` 72 ↔ `--ok` 150 is
+unchanged at 78°.
 
-**This supersedes the five-stop literal/adapted split outright.** The previous
-pass was handed five named colours (`inferno`, `black`, `vivid-orchid`, `red`,
-`cinnabar`), three of which were too light to knock near-white type out of, so
-`--grad-brand` carried a contrast-derived *adaptation* of them while
-`--grad-ambient` carried the originals. A range is a different instruction from
-a list, and a narrower one: there is no stop order to preserve, no black, and
-nothing left to reconcile. The adapted gradient, the literal/adapted table and
-the warm-end-collapse note are all gone rather than amended.
+#### The knockout stays flipped, and the numbers got slightly worse
 
-#### The knockout flips — this is the whole pass
+All three stops are **light** — L 0.735 / 0.683 / 0.645. Pure white on them:
 
-Aurora's gradient-safety rule, enforced since its first pass, was: every stop
-of `--grad-brand` must sit at **L ≤ 0.485**, so near-white `--on-accent` clears
-4.5:1 anywhere along the sweep. That is what makes it safe to knock type out of
-a filled gradient — a selected tab pill, "Play now", the friends ball.
+| | `#ff7598` | `#e37272` | `#d45e97` |
+|---|---|---|---|
+| pure white | **2.55:1** | **3.04:1** | **3.59:1** |
+| dark ink (`--on-accent`) | 6.63:1 | 5.56:1 | **4.70:1** |
 
-**Both new stops are light.** L 0.736 and 0.682. Near-white on them measures
-**2.42 and 3.00:1**. There were exactly two ways out:
+So `--on-accent` stays dark ink, as it has since the knockout flip. The
+lightness rule stays inverted: a stop may be as light as it likes and must
+stay **above L ≈ 0.60**. All three do.
 
-| | |
-|---|---|
-| (a) adapt both stops down to L ≤ 0.485 | returns a dark maroon sweep and throws away the one thing the owner actually specified — *the colour* |
-| (b) keep the stops exactly as given and make `--on-accent` **dark ink** | **7.10 / 5.72:1** along the sweep, 6.37:1 at its midpoint |
+`--on-accent` still has **no dark-theme override** and still needs one even
+less: the fill is the same light sweep in both themes.
 
-**(b) is taken.** It is one token's value instead of two gradients' worth of
-derivation; every knockout site in the app already reads `var(--on-accent)`, so
-not one of them changed; and the brand the owner sees is the brand they sent.
-The lightness rule inverts with it: **a stop may now be as light as it likes
-and must stay above L ≈ 0.60**, which both do with margin.
+#### `--accent` is the midpoint, and this time it was *given*
 
-`--on-accent` still has **no dark-theme override**, and now needs one even
-less: the fill is the same light sweep in both themes, so the ink on it is the
-same ink in both themes.
+The two-stop pass had to derive a flat fallback by averaging. A three-stop
+range hands the midpoint over: `--accent` is now literally the 50% stop,
+`#e37272`. The flat case and the gradient case stop being two decisions.
 
-```
---grad-brand: 135deg
-  #F779AD  oklch(0.7357 0.1631 355.86)    0%   LITERAL
-  #FA5966  oklch(0.6816 0.1958  19.39)  100%   LITERAL
-```
+The old **2.55:1 trap** was re-checked rather than assumed: at L 0.683 the
+new `--accent` measures **6.24:1** against the dark page ground (the stop that
+once sat there measured 2.55 and forced the focus ring off it).
+
+`--accent-text` keeps its job — the token anything drawn as a **line** takes,
+theme-clamped — re-derived onto hue 21.45: **7.49:1** on the light ground,
+**9.69:1** on the dark. One real catch: at hue 21.45 the sRGB chroma ceiling
+at L 0.80 is **0.1145**, so the dark arm's carried-forward `0.115` was
+*outside* sRGB and is clamped to `0.113`. That is exactly the kind of silent
+clip this document has caught twice before, and it is why these are re-derived
+every round instead of carried.
 
 #### The lit pill needed a rim — the one real cost of the flip
 
 A light fill on light glass has a weak **boundary** even when the type on it is
 perfect. Measured against the nav bar over the page ground, the selected-tab
-pill is **2.26 / 2.81:1 in light mode** — under WCAG 1.4.11's 3:1 for a
-component boundary — against 4.90 / 3.95:1 in dark.
+pill is **2.28 / 2.72 / 3.21:1 in light mode** — two of the three under
+WCAG 1.4.11's 3:1 for a component boundary — against 4.91 / 4.11 / 3.48:1 in
+dark, where all three pass unaided. *(Re-measured on the three-stop range;
+the two-stop pass that wrote this section read 2.26 / 2.81 and 4.90 / 3.95.)*
 
 That is the *mirror* of the failure it replaces, not a new one: **the old dark
 sweep measured 6.50:1 light and 1.71:1 dark on the same bar.** The system has
@@ -672,13 +696,14 @@ nine.
 
 **It cannot simply be deleted.** It exists because the knockout flip left a
 *light* fill on *light* glass: measured against the nav bar over the worst
-ambient bloom, the pill's two stops are 2.26 / 2.81:1 — a real, measured
-WCAG 1.4.11 failure. Removing the rim restores a failure; keeping it keeps a
+ambient bloom, the pill's stops are 2.28 / 2.72 / 3.21:1 — a real, measured
+WCAG 1.4.11 failure (2.28 / 2.72 / 3.21 on the three-stop range).
+Removing the rim restores a failure; keeping it keeps a
 black line. So it is re-specified rather than removed, on two axes:
 
 | | before | after |
 |---|---|---|
-| tone | `--accent-text`, L 0.45 — 7.34:1 vs the bar | `--rim-pill`, L 0.55 — **4.77:1** |
+| tone | `--accent-text`, L 0.45 — 7.34:1 vs the bar | `--rim-pill`, L 0.55 — **4.75:1** |
 | geometry | `inset 0 0 0 1px` — crisp | `inset 0 0 3px 1px` — 1px spread, 3px feather |
 
 The tone was picked to land *just* over the 3:1 floor instead of far past it:
@@ -687,12 +712,13 @@ precisely what reads as ink. The feather is what makes it a lit edge rather
 than an outline. Because a feathered edge's outermost pixel is partially
 covered and the exact coverage is the browser's business, the floor was
 computed at the pessimistic end too: **even if that pixel lands at only half
-strength over the pill fill, it is still 3.27 / 3.64:1** at the two stops. It
+strength over the pill fill, it is still 3.26 / 3.60 / 3.94:1** at the three
+stops. It
 passes whatever the gaussian actually does.
 
 **Dark mode's rim is a different object, and that is deliberate rather than
-drift.** The same light sweep on the *dark* bar already measures 4.90 /
-3.95:1 with no rim at all, so there the rim is not load-bearing and does not
+drift.** The same light sweep on the *dark* bar already measures 4.91 /
+4.11 / 3.48:1 with no rim at all, so there the rim is not load-bearing and does not
 need to be coral. `--rim-pill` in dark is `oklch(1 0 0 / 0.22)` — the
 system's ordinary glass highlight, doing the neumorphic top-light job below
 and nothing else. Same declaration, same place, measured reason to differ.
@@ -727,8 +753,9 @@ The pair itself is the defining move, not a single shadow:
 --neu-shadow-sm  inset 0 1px 0 glass-hi, -2px -3px 8px  hi, 3px 4px 10px lo
 ```
 
-Light from the top-left, i.e. the same diagonal the 135° brand sweep already
-uses. `--neu-lo` is brand-tinted for the reason every shadow in this file is:
+Light from the top-left. That *used* to be the brand sweep's own diagonal;
+the sweep is 90° now, so the pair keeps the diagonal on its own merit — a
+horizontal light source gives a soft-UI element no top edge to catch. `--neu-lo` is brand-tinted for the reason every shadow in this file is:
 a coloured object casts a coloured shadow. **Dark mode inverts the pair's
 weights** — a bright highlight on a dark ground is a glare, not a light
 source, so the highlight drops to 6 % and the shadow carries the depth.
@@ -792,6 +819,102 @@ on top would be strictly worse: extra reads, and latency a push does not
 have. The owner asked for *fresh data*, which is what is already there; the
 mechanism named is the one thing in the sentence that is not honoured, and
 this is the record of that.
+
+## The selected tab's ink: why it is not white, and why it is no longer black
+
+Asked for in one sentence, alongside the new gradient:
+
+> "the nav bar below make the icon color white from black, it kinda look
+> weird"
+
+This is a real complaint about a correct decision, and it is worth being
+precise about which half is which.
+
+### White is not available, and no near-white is either
+
+The selected tab is `--grad-brand` as a filled pill with its icon and label
+knocked out of it. Pure white on the three new stops measures **2.55 / 3.04 /
+3.59:1**. Only the darkest stop clears even WCAG 1.4.11's lenient 3:1
+graphical-object floor, and none of the three comes near the 4.5:1 that the
+word "Home" needs as text.
+
+**The "narrow slice" argument was checked and it does not rescue it.** The
+sweep is 90°, so a 54–70px pill shows the arc left-to-right across its own
+width, and the icon sits centred. Interpolating the gradient in sRGB (which is
+what a browser does for a `linear-gradient` with no `in <space>`), the local
+background under the rendered glyph is:
+
+| position in the pill | local colour | pure white on it |
+|---|---|---|
+| 29.7% (icon's left edge, 23px glyph in a 57px pill — a 390px phone) | `#ee7381` | **2.83:1** |
+| 50% (icon's centre) | `#e37272` | 3.04:1 |
+| 70.3% (icon's right edge) | `#dd6a81` | 3.26:1 |
+| 44–56% (the same glyph in the 82px pill of the 500px-wide desktop bar) | — | worst **2.97:1** |
+
+So the icon's *actual* local background is worse than the single best stop, not
+better: the glyph straddles the middle of the sweep and bottoms out at **2.83:1
+on a phone, 2.97:1 on desktop** — under 3:1 in both, on a 23px stroked icon,
+which is the worst possible case for thin-line contrast.
+
+And the third option — "a near-white picked to clear 3:1" — is **arithmetically
+void**. White is the maximum-luminance colour; every near-white scores *lower*
+against these fills than white does. There is no compromise value in that
+direction to find. Stating that plainly rather than shipping an `#f8f8f8` that
+looks like diligence and measures worse.
+
+### Splitting the icon from the label was considered and rejected
+
+A white icon above a dark "Home" would be the only way to give the owner the
+white glyph while keeping the label legal. Rejected on two grounds, one
+measured and one aesthetic:
+
+- the icon still measures 2.83:1 at its real position, so the split does not
+  actually buy a passing icon — it only moves the failure onto the half nobody
+  was going to measure;
+- two inks, 3px apart, inside one 54px pill reads as a rendering fault rather
+  than a decision. It would look like the label failed to pick up a colour.
+
+Leaning on 1.4.11's "available in another form" exception (the icon *is*
+redundant — the visible word is right under it) would make a white icon
+arguable. That argument is available and is deliberately not used: a 2.83:1
+hairline glyph is bad for the user whether or not it is bad for the audit.
+
+### What actually changed: the ink stopped being black
+
+The complaint underneath "it kinda look weird" is sound even though the fix
+asked for is not. `--on-accent` was `oklch(0.205 0.012 7.62)` — literally the
+`--text` ink, chroma 0.012, i.e. **black**. A black glyph on a bright coral
+pill reads as a hole punched in the brand, not as type belonging to it.
+
+The ink's *hue* was the thing that was actually available to spend, and it had
+never been spent. `--on-accent` is now **`oklch(0.24 0.08 21.45)` = `#3d090d`**,
+a deep brand wine on the sweep's own hue:
+
+| | `#ff7598` | `#e37272` | `#d45e97` |
+|---|---|---|---|
+| old ink `#1c1515` (black) | 7.06:1 | 5.92:1 | 5.00:1 |
+| **new ink `#3d090d`** (wine) | **6.63:1** | **5.56:1** | **4.70:1** |
+
+Every stop still clears 4.5:1 for text, with the darkest stop — the binding
+case — at 4.70:1. That is a deliberately thin margin: the sRGB chroma ceiling
+at L 0.24 / H 21.45 is 0.0996, and pushing lightness up to L 0.26 for more
+colour drops the worst stop to 4.47:1 and fails. **L 0.24 / C 0.08 is the most
+chromatic this ink can be and stay legal**, which is why it is not rounder
+numbers.
+
+One token, one value, six knockout sites that already read `var(--on-accent)`
+and therefore did not change.
+
+### The honest summary
+
+The owner asked for white and is getting a dark wine instead. That is not the
+request, and it is being written down as such rather than presented as one:
+**white cannot be done at any lightness without a measured contrast failure on
+a 23px icon, so what was done instead is to make "dark" stop meaning
+"black".** If the pill still reads wrong in a real window, the next thing to
+spend is the *fill* — a brand-family sweep darkened enough to carry white ink
+— and that is a decision only the owner can make, because the fill is the one
+thing they specified literally.
 
 ## Craft layer
 
@@ -1043,21 +1166,32 @@ could either of the owner's two references be loaded. The highest-uncertainty
 visual calls, in order:
 
 0. **RESOLVED, permanently — the brand hue.** Sampled from the mark, then
-   superseded by five named colours, now superseded again by a two-hex range
-   the owner typed. There is nothing left to infer and `--grad-brand` is
-   literal, so this can be *disliked* but can no longer be *wrong*.
+   superseded by five named colours, then by a two-hex range, now by a
+   three-stop HSL gradient the owner pasted. There is nothing left to infer
+   and `--grad-brand` is literal, so this can be *disliked* but can no longer
+   be *wrong*.
+
+0b. **NEW, and the owner has already seen it — the knockout ink is not what
+   was asked for.** The selected tab's icon was reported as looking wrong
+   black; it is now a deep brand wine rather than the requested white,
+   because white measures **2.83:1 at the glyph's actual rendered position**
+   (see the section above) and no lighter colour exists. The wine's own worst
+   case is **4.70:1**, 0.20 above the floor — the thinnest margin anywhere in
+   this system. It has not been seen in a window. If it still reads as "a
+   dark hole on a bright pill", the only remaining move is to darken the
+   *fill*, which is the owner's literal brand and is not ours to spend.
 
 -1. **STILL the top visual risk, and now with a confirmed sighting — a light
    brand on light glass.** Every filled brand surface in light mode is a pale
    coral on a near-white frosted panel. The *type* on it is fine
    (5.72–7.10:1). The boundary rim that made it legal was seen, and the owner
-   read it as a black border; it is now 4.77:1 and feathered instead of
-   7.34:1 and crisp (see the amendment above). The fill's own 2.26–2.81:1
-   against the bar is unchanged and **has still never been seen in a
-   window**. The rim now sits much closer to its 3:1 floor, so if the pill
-   reads washy the margin to spend is smaller than it was: raise
-   `--rim-pill`'s lightness back toward L 0.50 (5.92:1) before touching the
-   fill, which is the brief.
+   read it as a black border; it is now 4.75:1 and feathered instead of
+   7.34:1 and crisp (see the amendment above). The fill's own **2.28 / 2.72 /
+   3.21:1** against the bar is unchanged in kind and **has still never been
+   seen in a window**. The rim now sits much closer to its 3:1 floor, so if
+   the pill reads washy the margin to spend is smaller than it was: raise
+   `--rim-pill`'s lightness back toward L 0.50 before touching the fill,
+   which is the brief.
 
 -1b. **NEW — the feathered rim's actual edge coverage is a guess.** The
    worst-case arithmetic above assumes the outermost pixel of
@@ -1386,3 +1520,27 @@ Deliberately not done:
   **Nothing here was seen in a browser**: the feathered rim's real edge
   coverage and neumorphism stacked on glass are the two new entries in
   Known gaps.
+- 2026-12-09 — **the brand gradient becomes three literal stops, and the
+  knockout ink stops being black.** A refinement of the two-stop range, not a
+  new direction: the owner pasted a gradient-picker's `90deg` three-stop HSL
+  sweep, all three stops recomputed here (`#ff7598` H 6.35, `#e37272` H 21.45,
+  `#d45e97` H 352.37) and in sRGB by construction. `--grad-brand`,
+  `--grad-ambient`, `--accent` (now literally the given 50% stop, so the flat
+  fallback stops being derived), `--accent-text`, `--rim-pill`, `--neu-lo` and
+  the four pill drop shadows all move onto the new arc; the neutral ramp's
+  0.004–0.026 chroma cast stays at hue 7.62 on the stated ground that a 14°
+  shift there is below the 8-bit quantum. `--accent-text`'s dark arm was found
+  **outside sRGB** at the new hue (ceiling 0.1145, carried value 0.115) and
+  clamped — the third silent clip this process has caught. Status hues hold:
+  tightest pair `--danger` 72 ↔ `#e37272` at **50.6°**, 2° tighter than before
+  and still over the 45° floor.
+  The owner's "make the icon white" is **answered with a dark brand wine
+  instead, and the refusal is written down rather than buried**: white
+  measures 2.55 / 3.04 / 3.59:1 on the three stops and **2.83:1 at the icon
+  glyph's actual position** in a 57px pill — so no near-white compromise
+  exists (white is the luminance ceiling), and splitting the icon from the
+  label was rejected as both still-failing and visually broken. What changed
+  is `--on-accent`: `oklch(0.205 0.012)` (the `--text` ink, i.e. black) →
+  `oklch(0.24 0.08 21.45)` `#3d090d`, the most chromatic this ink can be and
+  still clear 4.5:1 on the darkest stop (**4.70:1**). One token, six knockout
+  sites unchanged. Nothing in this pass was seen in a browser.

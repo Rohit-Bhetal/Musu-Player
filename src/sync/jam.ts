@@ -134,6 +134,18 @@ async function watch(uid: string, generation: number): Promise<void> {
 let published = ''
 let lastClockWrite = 0
 
+// publish() can run once a second for a whole jam; without this a rejected
+// write (stale rules, revoked membership) would toast every tick instead of
+// once. Keyed by jam id, like `published`, so a later jam gets its own toast.
+let publishFailureToastedFor = ''
+
+function reportPublishFailure(jamId: string, error: unknown): void {
+  logEvent('jam:publish-failed', String(error))
+  if (publishFailureToastedFor === jamId) return
+  publishFailureToastedFor = jamId
+  toast('This jam has stopped syncing.')
+}
+
 async function publish(jam: Jam): Promise<void> {
   const state = player.state.get()
   const track = currentTrackOf(state)
@@ -169,9 +181,9 @@ async function publish(jam: Jam): Promise<void> {
       playing: state.playing,
       startedAtEpochMs: Math.round(now - positionSec * 1000),
       updatedAt: serverTimestamp(),
-    }).catch((error: unknown) => logEvent('jam:publish-failed', String(error)))
+    }).catch((error: unknown) => reportPublishFailure(jam.id, error))
   } catch (error) {
-    logEvent('jam:publish-failed', String(error))
+    reportPublishFailure(jam.id, error)
   }
 }
 
@@ -207,12 +219,12 @@ function follow(jam: Jam): void {
   }
 
   const state = player.state.get()
+  const next = `${jam.id}|${jam.trackId}|${String(jam.playing)}`
   if (jam.playing !== state.playing) {
     // Only on a real change — re-asserting every tick would both fight a guest
     // who paused on purpose and, on iOS, spam a play() that is rejected
     // outside a gesture. Their own tap is what gets them going again, and the
     // nudge below lands them in the right place within a second of it.
-    const next = `${jam.id}|${jam.trackId}|${String(jam.playing)}`
     if (next !== followed) {
       followed = next
       if (jam.playing) void player.play()
@@ -220,6 +232,12 @@ function follow(jam: Jam): void {
     }
     return
   }
+  // Already agree — record it, so a guest's own later tap away from this
+  // state reads as their choice next tick instead of a jam state we have not
+  // pushed yet and fight it back (this was leaving a guest's manual pause/play
+  // overridden a tick later, since `followed` had never recorded the state
+  // they drifted away from as already-applied).
+  followed = next
 
   // Position only while both ends are actually playing: seeking a paused
   // element to a target that keeps moving would be one range request a second

@@ -12,6 +12,25 @@ function MiniProgress(): JSX.Element {
   return <div className="mini-progress" style={{ width: `${pct}%` }} aria-hidden="true" />
 }
 
+/** The wait between a tap and audio. A cold YouTube resolve through the
+ * extractor can take seconds, and until now the app showed nothing at all for
+ * it — player.state.loading has existed since the engine was written and no
+ * component had ever read it. The bar replaces the progress fill rather than
+ * sitting beside it: a determinate fill frozen at 0 % while a second
+ * indicator spins is two things saying different things about the same
+ * track. The sr-only status is what carries this to a screen reader, and it
+ * is also the reduced-motion fallback's real answer. */
+export function LoadWave({ label }: { label: string }): JSX.Element {
+  return (
+    <>
+      <span className="load-wave" aria-hidden="true" />
+      <span className="sr-only" role="status">
+        {label}
+      </span>
+    </>
+  )
+}
+
 export function MiniPlayer({ onOpen }: { onOpen: () => void }): JSX.Element | null {
   const state = useStore(player.state)
   const hideWhenPaused = useStore(hideMiniWhenPaused)
@@ -24,8 +43,13 @@ export function MiniPlayer({ onOpen }: { onOpen: () => void }): JSX.Element | nu
   const tucked = hideWhenPaused && !state.playing
 
   return (
-    <div className={tucked ? 'mini mini-tucked' : 'mini'} aria-hidden={tucked || undefined} inert={tucked || undefined}>
-      <MiniProgress />
+    <div
+      className={tucked ? 'mini mini-tucked' : 'mini'}
+      aria-busy={state.loading || undefined}
+      aria-hidden={tucked || undefined}
+      inert={tucked || undefined}
+    >
+      {state.loading ? <LoadWave label={`Loading ${track.title}`} /> : <MiniProgress />}
       <button type="button" className="mini-open" onClick={onOpen} aria-label={`Now playing: ${track.title}. Open full player`}>
         {/* Metrics.MiniPlayerArtworkSize = 38dp; corner comes from --r-art */}
         <Artwork src={track.artworkUrl} size={38} alt="" seed={track.id} />

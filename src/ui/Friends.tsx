@@ -111,8 +111,12 @@ function Profile({
 /** The jam offer for one friend, or null when there is nothing to offer: you
  * are following somebody else's room and cannot host a second one, or they are
  * already in yours. Inviting *is* the invitation — friends already have
- * standing trust, so there is no accept step the way a friend request has one. */
-function jamOffer(jam: Jam | null, myUid: string, uid: string): { label: string; run: () => void } | null {
+ * standing trust, so there is no accept step the way a friend request has one.
+ *
+ * Exported for Library's JamHero, which needs the identical rule for the one
+ * friend it surfaces on Home. Two copies of this would drift the first time
+ * MAX_MEMBERS or the host check moved. */
+export function jamOffer(jam: Jam | null, myUid: string, uid: string): { label: string; run: () => void } | null {
   if (!jam) return { label: 'Start a jam', run: () => void startJam([uid]) }
   if (jam.hostUid !== myUid || jam.members.includes(uid)) return null
   return { label: 'Add to jam', run: () => void inviteToJam(uid) }

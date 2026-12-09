@@ -79,7 +79,7 @@
   --color-accent: var(--fill-2);
   --color-accent-foreground: var(--text);
   --color-destructive: var(--danger);
-  --color-destructive-foreground: var(--on-accent);
+  --color-destructive-foreground: oklch(0.985 0.007 7.62);
   --color-border: var(--border);
   --color-input: var(--border);
   --color-ring: var(--accent-text);
@@ -129,46 +129,59 @@
      the brand hue so the neutrals and the gradient belong to one family
      instead of being a grey box with a coloured sticker on it.
 
-     That trace moved 300 -> 332.1 with the palette. 300 was the midpoint of a
-     brand band that no longer exists, and it is a generic violet — exactly
-     the hue this system spent two passes disavowing — so leaving the whole
-     neutral ramp tinted with it while the brand went magenta/red would have
-     been the inconsistency, not the fix. Chroma here is 0.004–0.026: the
-     shift is invisible per-tier and audible across a screen. */
-  --bg: oklch(0.971 0.008 332.1); /* page ground — paper with an orchid cast */
-  --surface: oklch(0.995 0.0035 332.1); /* the card */
-  --surface-2: oklch(0.935 0.012 332.1);
-  --surface-3: oklch(0.955 0.008 332.1);
-  --text: oklch(0.205 0.012 332.1); /* ink, not #000 */
-  --muted: oklch(0.46 0.016 332.1); /* 4.6:1 on --bg */
-  --faint: oklch(0.545 0.014 332.1); /* non-text only: disabled glyphs */
-  --border: oklch(0.86 0.014 332.1); /* hairline rule */
-  --fill: oklch(0.205 0.012 332.1 / 0.09);
-  --fill-2: oklch(0.205 0.012 332.1 / 0.06);
-  --fill-3: oklch(0.205 0.012 332.1 / 0.045);
+     That trace has followed the brand every time the brand moved: 300 (a
+     generic violet, the midpoint of a band that no longer exists) -> 332.1
+     (vivid-orchid) -> 7.62 now, the midpoint of the owner's two-stop range
+     #F779AD (H 355.86) -> #FA5966 (H 19.39). Leaving the ramp tinted orchid
+     while the brand went coral/red would have been the inconsistency, not
+     the fix. Chroma here is 0.004–0.026: invisible per-tier, audible across
+     a screen.
+
+     FOUR NEAR-WHITE VALUES HAD TO SHRINK, and this is the third pass in a
+     row that caught one. The sRGB chroma ceiling collapses as L -> 1 and it
+     is TIGHTER at hue 7.62 than at 332.1, so --surface (0.0035 -> 0.0024),
+     --glass (0.0073 -> 0.0048), --glass-nav (likewise) and --glass-strong
+     (0.005 -> 0.0033) would all have been silently clipped by the browser at
+     the new hue. The visible difference is nil; the point is that the file
+     says what it renders. */
+  --bg: oklch(0.971 0.008 7.62); /* page ground — paper with an orchid cast */
+  --surface: oklch(0.995 0.0024 7.62); /* the card */
+  --surface-2: oklch(0.935 0.012 7.62);
+  --surface-3: oklch(0.955 0.008 7.62);
+  --text: oklch(0.205 0.012 7.62); /* ink, not #000 */
+  --muted: oklch(0.46 0.016 7.62); /* 4.6:1 on --bg */
+  --faint: oklch(0.545 0.014 7.62); /* non-text only: disabled glyphs */
+  --border: oklch(0.86 0.014 7.62); /* hairline rule */
+  --fill: oklch(0.205 0.012 7.62 / 0.09);
+  --fill-2: oklch(0.205 0.012 7.62 / 0.06);
+  --fill-3: oklch(0.205 0.012 7.62 / 0.045);
 
   /* -- semantic status ---------------------------------------------------
      Carried over from Sleeve and from bridge/DESIGN.md, and it costs more to
      honour now that the chrome IS coloured: status must never read through
      the same hue as the chrome around it.
 
-     --danger MOVED, 27 -> 72, and it was forced to. The owner supplied their
-     literal brand palette and three of its five colours (inferno, red,
-     cinnabar) sit at H 27.0–29.2 — the exact hue --danger had occupied since
-     the bridge. A filled "failed" and a filled "selected" would have been the
-     same colour. The brand now occupies two arcs (26.96–29.23 and 332.10),
-     which leaves exactly one opening on the wheel for an alarming hue:
-     upward from red into ember/amber. 72 is 45.0 degrees off the nearest
-     brand stop (cinnabar 26.96), 42.8 off inferno/red, ~100 off orchid and
-     78 off --ok. Amber is the one non-calm hue the brand left standing.
-     Cost, stated: at L 0.47 (the lightness 4.5:1 on paper demands) no hue in
-     40–100 is vivid — it reads as a dark ember rather than a red alarm.
-     --danger is never colour-only (every failure empty state pairs it with a
-     glyph) so this is a legibility trade, not a meaning one.
+     --danger MOVED 27 -> 72 one pass ago, forced: the previous brand palette
+     had three stops at H 27.0–29.2, the exact hue --danger had occupied since
+     the bridge, which would have made a filled "failed" and a filled
+     "selected" the same colour.
 
-     --ok did NOT need to move: 150 is 78 degrees from the new --danger and
-     120.8 / 177.9 from the two brand arcs. It doubles as the LIVE/PLAYING
-     marker (see .row.is-playing), which is a status, not a selection. */
+     NEITHER TOKEN MOVES FOR THE NEW RANGE, and that was recomputed rather
+     than carried. The brand is now one arc, 355.86 -> 19.39:
+
+       --danger 72  ->  52.6 deg off #FA5966 (H 19.39), 76.1 off #F779AD
+       --ok    150  -> 130.6 deg off #FA5966,          154.1 off #F779AD
+       --danger 72 <-> --ok 150                          78.0 deg
+
+     52.6 is the tightest pair in the system and it clears the 45 deg floor
+     this file has used since Sleeve with room to spare — wider, in fact,
+     than the 45.0 the previous palette forced. Amber stays the alarm hue and
+     the cost stays what it was: at L 0.47 (the lightness 4.5:1 on paper
+     demands) no hue in 40–100 is vivid, so light --danger reads as a dark
+     ember rather than a red alarm. --danger is never colour-only (every
+     failure empty state pairs it with a glyph), so that is a legibility
+     trade, not a meaning one. --ok doubles as the LIVE/PLAYING marker (see
+     .row.is-playing), which is a status, not a selection. */
   --danger: oklch(0.47 0.098 72); /* failed, destructive — 6.4:1 on paper */
   --ok: oklch(0.52 0.142 150); /* online, live, playing */
 
@@ -177,90 +190,105 @@
      again, and more than that: the primary form of the accent is a GRADIENT,
      because "a solid brand fill" is the thing the owner called old.
 
-     THE PALETTE IS THE OWNER'S OWN, GIVEN BY NAME. Two previous passes
-     guessed at it: the first asserted a violet "from assets/logo.png" that
-     was never sampled, the second sampled the PNG's pixels and derived
-     348 -> 326 -> 304. Both are superseded. The owner supplied the official
-     brand colours directly, so there is nothing left to infer:
+     THE GRADIENT IS A TWO-STOP RANGE, GIVEN BY THE OWNER, AND IT IS LITERAL.
 
-       --inferno       #aa0000  oklch(0.4634 0.1899 29.23)
-       --black         #000000  oklch(0      0      0    )
-       --vivid-orchid  #c23db5  oklch(0.5941 0.2132 332.10)
-       --red           #ff0000  oklch(0.6280 0.2576 29.23)
-       --cinnabar      #ff3333  oklch(0.6489 0.2369 26.96)
+       "the gradient use this #F779AD to #FA5966 use this ranged gradient"
 
-     and their own gradient order is
-       linear-gradient(135deg, inferno, black, orchid, red, cinnabar).
+       #F779AD  oklch(0.7357 0.1631 355.86)   coral pink
+       #FA5966  oklch(0.6816 0.1958  19.39)   warm red
 
      (Hex -> OKLCH recomputed here through sRGB -> linear -> OKLab -> OKLCH;
-     every one round-trips back to its exact hex.)
+     both round-trip back to their exact hex.)
 
-     LITERAL vs ADAPTED — this is the one thing to understand before editing.
-     The rule this file has enforced since Aurora: every stop you knock
-     near-white type out of must sit at L <= 0.485, or --on-accent drops under
-     4.5:1 somewhere along the sweep. inferno (L 0.463) and black (L 0) clear
-     that. orchid (0.594), red (0.628) and cinnabar (0.649) do not — they are
-     brighter than any knockout-safe fill can be.
+     THIS SUPERSEDES THE FIVE-STOP LITERAL/ADAPTED SPLIT OUTRIGHT. The
+     previous pass was handed five named colours (inferno, black,
+     vivid-orchid, red, cinnabar), three of which were too light to knock
+     near-white type out of, so --grad-brand carried a contrast-derived
+     ADAPTATION of them and --grad-ambient carried the originals. A range is
+     a different instruction from a list, and it is a narrower one: there is
+     no stop order to preserve, no black, nothing to reconcile.
 
-     So the palette is used two ways, and the token tells you which:
+     THE KNOCKOUT FLIPS, AND THAT IS THE WHOLE PASS. Aurora's standing rule
+     was "every stop you knock type out of must sit at L <= 0.485, so
+     near-white --on-accent clears 4.5:1". Both of these stops are LIGHT —
+     L 0.736 and 0.682. Near-white on them measures 2.42 and 3.00:1. There
+     were two ways out:
 
-       --grad-ambient  LITERAL. The five colours exactly as given, because the
-                       ground is diffuse decoration behind glass and nothing
-                       is ever read against it directly.
-       --grad-brand    ADAPTED. Same hues to two decimals, same stop ORDER,
-                       same 135deg; the three bright stops are pulled down to
-                       L 0.485 and pushed to ~99% of the sRGB chroma ceiling
-                       at that lightness. It is NOT a 1:1 reproduction of the
-                       brand colours and is not claimed to be. inferno and
-                       black ARE literal, untouched.
+       (a) adapt both stops down to L <= 0.485, as the previous pass did.
+           That returns a dark maroon sweep and throws away the one thing
+           the owner actually specified — the colour.
+       (b) keep the stops exactly as given and make --on-accent DARK INK.
+           Measures 7.10 / 5.72:1 along the sweep, 6.37:1 at its midpoint.
 
-     The warm end collapses — adapted red (#b40201) and cinnabar (#b40112)
-     land near literal inferno (#aa0000) — which is honest: at L 0.485 those
-     three hues are 2.3 degrees apart and the source colours already differed
-     mostly in lightness. The sweep's drama comes from the black stop and the
-     magenta one, which is also true of the owner's own gradient.
+     (b) is taken. It is one token's value instead of two gradients' worth of
+     derivation, every knockout site already reads var(--on-accent) so none
+     of them change, and the brand the owner sees is the brand they sent.
+     The lightness rule inverts with it: a stop may now be as light as it
+     likes and must stay ABOVE L ~0.60, which both do with margin.
 
-     --accent stays a flat colour for the places a gradient cannot go: a 2px
-     rule, a border, an outline, an SVG stroke. It takes orchid's hue, the
-     only stop that is distinctively THIS brand rather than "red".
-     --accent-text is the theme-clamped text/glyph value: --accent at L 0.485
-     is 2.55:1 on the dark ground, so anything drawn as a LINE takes this
-     instead. Both are in-gamut with margin (at L 0.45 / 0.80, hue 332.1
-     affords chroma 0.203 / 0.179).
+     --on-accent still has NO dark-theme override, and now it needs one even
+     less: the fill is the same light sweep in both themes, so the ink on it
+     is the same ink in both themes.
 
-     --on-accent dropped 0.012 -> 0.010 chroma: max chroma at L 0.985 is
-     0.0112 at hue 332.1 (it was 0.0129 at the old 326), so the inherited
-     value would have been silently clipped by the browser. */
-  --accent: oklch(0.485 0.218 332.1);
-  --accent-text: oklch(0.45 0.199 332.1); /* 7.7:1 on --bg */
-  --on-accent: oklch(0.985 0.01 332.1);
+     THE LIT PILL NEEDED A RIM, and this is the one real cost of the flip.
+     A LIGHT fill on LIGHT glass has a weak BOUNDARY even when the type on it
+     is perfect. Measured against the nav bar over the page ground, the
+     selected-tab pill is 2.26 / 2.81:1 in light mode — under WCAG 1.4.11's
+     3:1 for a component boundary — against 4.90 / 3.95:1 in dark.
+
+     That is the MIRROR of the failure it replaces, not a new one: the old
+     dark sweep measured 6.50:1 light and 1.71:1 DARK on the same bar. The
+     system has been failing one theme at a time ever since the pill stopped
+     being an ink block, and nobody had measured this particular pair.
+
+     The fix is an inset 1px rim in --accent-text on the four pill surfaces,
+     which is free in both directions because --accent-text is already
+     defined as "the brand, clamped to read against THIS theme's ground":
+     dark coral on a light pill in light mode (7.34:1 against the bar), light
+     coral in dark mode (5.63:1). A rim rather than a darker fill because the
+     fill is the thing the owner specified and is not available to spend. It
+     is an inset box-shadow, not a border, because border-color cannot take a
+     gradient and a real border would change every pill's box size.
+
+     --accent is the flat fallback for the places a gradient cannot go (an
+     SVG fill, a 2px rule, --color-primary for the vendored components). It
+     is the midpoint of the sweep, oklch(0.7087 0.1795 7.62) = #fa698c, so
+     the flat case and the gradient case are the same colour family rather
+     than two decisions.
+
+     THE 2.55:1 TRAP FROM THE PREVIOUS PASS CANNOT RECUR, and that was
+     checked rather than assumed. --accent used to be a dark gradient stop
+     (L 0.485) and measured 2.55:1 against the dark page ground, which is why
+     the focus ring had to be moved off it. At L 0.709 it measures 6.72:1
+     there. --accent-text stays the token anything drawn as a LINE takes, on
+     the separate and still-valid ground that it is theme-clamped: 0.45 light
+     (7.52:1 on --bg) and 0.80 dark (9.65:1). Both run just under the sRGB
+     ceiling at hue 7.62 (0.1803 / 0.1189 afforded, 0.175 / 0.115 used). */
+  --accent: oklch(0.7087 0.1795 7.62); /* #fa698c — the sweep's midpoint */
+  --accent-text: oklch(0.45 0.175 7.62); /* 7.5:1 on --bg */
+  --on-accent: oklch(0.205 0.012 7.62); /* DARK INK: the sweep is light */
   --grad-brand: linear-gradient(
     135deg,
-    /* inferno — LITERAL #aa0000 */ oklch(0.4634 0.1899 29.23) 0%,
-    /* black — LITERAL #000000 */ oklch(0 0 0) 25%,
-    /* orchid — ADAPTED from #c23db5 */ oklch(0.485 0.218 332.1) 50%,
-    /* red — ADAPTED from #ff0000 */ oklch(0.485 0.198 29.23) 75%,
-    /* cinnabar — ADAPTED from #ff3333 */ oklch(0.485 0.197 26.96) 100%
+    /* LITERAL #F779AD */ oklch(0.7357 0.1631 355.86) 0%,
+    /* LITERAL #FA5966 */ oklch(0.6816 0.1958 19.39) 100%
   );
-  /* THE GROUND IS THE BRAND, LITERAL AND UNMODIFIED. Three blooms, each one
-     an exact brand colour: cinnabar at the head, vivid-orchid at the
-     shoulder, inferno at the foot — the owner's gradient opened out across a
-     viewport. This is the token to read if you want to know what the brand
-     actually looks like; --grad-brand is the adapted one.
+  /* THE GROUND IS THE SAME RANGE, OPENED OUT ACROSS A VIEWPORT. Three
+     blooms, because two cannot light the head, the shoulder and the foot of
+     a scrolling page: the two given endpoints plus their midpoint, which is
+     --accent. Still literal — nothing is ever read against a 0.13–0.17 alpha
+     bloom diffused behind glass, it is a material and not a marker.
 
-     They can be literal precisely because nothing is read against them: an
-     0.13–0.17 alpha bloom diffused behind every surface in the app is not a
-     marker. Measured over the composited ground anyway: --text clears 12.9:1
-     and --muted 5.1:1 at the darkest bloom (dark theme: 11.9 / 5.6:1).
+     Measured over the composited ground anyway (alpha-composited in
+     GAMMA-ENCODED sRGB, which is what a browser does — compositing in linear
+     light overstates these by roughly 2x): at the worst bloom --text clears
+     14.0:1 light / 10.0:1 dark and --muted 5.6 / 4.65:1.
 
-     Identical colours in both themes now — only the alpha changes. The
-     previous pass darkened the stops for dark mode; with a literal palette
-     that would quietly make dark mode a different brand. */
-  --grad-ambient: radial-gradient(90ch 60ch at 8% -10%, oklch(0.6489 0.2369 26.96 / 0.16), transparent 60%),
-    radial-gradient(80ch 60ch at 105% 8%, oklch(0.5941 0.2132 332.1 / 0.17), transparent 58%),
-    radial-gradient(70ch 50ch at 50% 108%, oklch(0.4634 0.1899 29.23 / 0.13), transparent 62%);
+     Identical colours in both themes — only the alpha changes. */
+  --grad-ambient: radial-gradient(90ch 60ch at 8% -10%, oklch(0.7357 0.1631 355.86 / 0.16), transparent 60%),
+    radial-gradient(80ch 60ch at 105% 8%, oklch(0.7087 0.1795 7.62 / 0.17), transparent 58%),
+    radial-gradient(70ch 50ch at 50% 108%, oklch(0.6816 0.1958 19.39 / 0.13), transparent 62%);
 
-  --skeleton: oklch(0.205 0.012 332.1 / 0.07);
+  --skeleton: oklch(0.205 0.012 7.62 / 0.07);
   color-scheme: light dark;
 
   /* -- metrics (ConvxDesignTokens.Metrics) -------------------------------- */
@@ -347,8 +375,8 @@
      token, not a theme pair: the frost is identical in both themes (only the
      tint behind it changes), exactly as --blur already is. */
   --blur-deep: saturate(200%) blur(34px);
-  --glass: oklch(0.99 0.0073 332.1 / 0.62);
-  --glass-strong: oklch(0.993 0.005 332.1 / 0.82);
+  --glass: oklch(0.99 0.0048 7.62 / 0.62);
+  --glass-strong: oklch(0.993 0.0033 7.62 / 0.82);
   /* The TAB BAR's own tint, and the one place in the system that needs a
      third one. Every other glass surface has either the page ground behind
      it (Settings) or a scrim (sheets); the dock is the only surface arbitrary
@@ -360,15 +388,15 @@
      numbers are still far thinner than the --glass-strong (0.82 / 0.78) the
      bar carried before, which is the point. See the measured table in
      DESIGN.md. */
-  --glass-nav: oklch(0.99 0.0073 332.1 / 0.62);
+  --glass-nav: oklch(0.99 0.0048 7.62 / 0.62);
   /* The highlight tone: the glass rim above, and the skeleton sheen. */
   --glass-hi: oklch(1 0 0 / 0.55);
-  --glass-shadow: 0 2px 10px oklch(0.4 0.17 332.1 / 0.1), 0 14px 38px oklch(0.4 0.17 332.1 / 0.12),
+  --glass-shadow: 0 2px 10px oklch(0.4 0.158 7.62 / 0.1), 0 14px 38px oklch(0.4 0.158 7.62 / 0.12),
     inset 0 1px 0 var(--glass-hi);
   /* A white rim is invisible on light glass sitting on a light ground, so the
      light edge is a tinted one and only the DARK theme gets the white rim. */
-  --glass-border: oklch(0.55 0.14 332.1 / 0.2);
-  --puck: oklch(0.205 0.012 332.1 / 0.1);
+  --glass-border: oklch(0.55 0.14 7.62 / 0.2);
+  --puck: oklch(0.205 0.012 7.62 / 0.1);
   /* The row-subtitle colour. Was iOS systemGray (#8e8e93) in both themes,
      which is 2.9:1 on a light ground — a real contrast failure, not a style
      choice. Tied to --muted now so it passes in both. */
@@ -405,39 +433,39 @@
        true on both grounds — giving dark its own brighter copy would either
        break that or make the two themes disagree about what the brand is.
        Only the values that genuinely must differ are restated. */
-    --bg: oklch(0.178 0.018 332.1);
-    --surface: oklch(0.228 0.022 332.1);
-    --surface-2: oklch(0.288 0.026 332.1);
-    --surface-3: oklch(0.202 0.02 332.1);
-    --text: oklch(0.967 0.006 332.1); /* off-white */
-    --muted: oklch(0.735 0.016 332.1); /* 7.1:1 on --bg */
-    --faint: oklch(0.545 0.016 332.1);
-    --border: oklch(0.355 0.024 332.1);
-    --fill: oklch(0.967 0.006 332.1 / 0.12);
-    --fill-2: oklch(0.967 0.006 332.1 / 0.085);
-    --fill-3: oklch(0.967 0.006 332.1 / 0.06);
+    --bg: oklch(0.178 0.018 7.62);
+    --surface: oklch(0.228 0.022 7.62);
+    --surface-2: oklch(0.288 0.026 7.62);
+    --surface-3: oklch(0.202 0.02 7.62);
+    --text: oklch(0.967 0.006 7.62); /* off-white */
+    --muted: oklch(0.735 0.016 7.62); /* 7.1:1 on --bg */
+    --faint: oklch(0.545 0.016 7.62);
+    --border: oklch(0.355 0.024 7.62);
+    --fill: oklch(0.967 0.006 7.62 / 0.12);
+    --fill-2: oklch(0.967 0.006 7.62 / 0.085);
+    --fill-3: oklch(0.967 0.006 7.62 / 0.06);
 
     --danger: oklch(0.68 0.14 72);
     --ok: oklch(0.76 0.17 150);
 
-    --accent-text: oklch(0.8 0.174 332.1); /* 9.4:1 on --bg */
+    --accent-text: oklch(0.8 0.115 7.62); /* 9.65:1 on --bg */
     /* a dark ground swallows the light theme's wash, so it runs hotter */
-    --grad-ambient: radial-gradient(90ch 60ch at 8% -10%, oklch(0.6489 0.2369 26.96 / 0.3), transparent 62%),
-      radial-gradient(80ch 60ch at 105% 8%, oklch(0.5941 0.2132 332.1 / 0.3), transparent 60%),
-      radial-gradient(70ch 50ch at 50% 108%, oklch(0.4634 0.1899 29.23 / 0.24), transparent 64%);
+    --grad-ambient: radial-gradient(90ch 60ch at 8% -10%, oklch(0.7357 0.1631 355.86 / 0.3), transparent 62%),
+      radial-gradient(80ch 60ch at 105% 8%, oklch(0.7087 0.1795 7.62 / 0.3), transparent 60%),
+      radial-gradient(70ch 50ch at 50% 108%, oklch(0.6816 0.1958 19.39 / 0.24), transparent 64%);
 
-    --skeleton: oklch(0.967 0.006 332.1 / 0.09);
+    --skeleton: oklch(0.967 0.006 7.62 / 0.09);
     --blur: saturate(185%) blur(24px);
     /* Dark glass lifts toward white rather than simply thinning, or it
        disappears into the ground it sits on — and it lifts with a little
        chroma so the saturation boost has something of its own to work on. */
-    --glass: oklch(0.32 0.04 332.1 / 0.5);
+    --glass: oklch(0.32 0.04 7.62 / 0.5);
     /* see --glass-nav in :root: the dock is the one glass surface with
        album art behind it, and dark glass needs more body than light does */
-    --glass-nav: oklch(0.32 0.04 332.1 / 0.62);
-    --glass-strong: oklch(0.3 0.042 332.1 / 0.78);
+    --glass-nav: oklch(0.32 0.04 7.62 / 0.62);
+    --glass-strong: oklch(0.3 0.042 7.62 / 0.78);
     --glass-hi: oklch(1 0 0 / 0.18);
-    --glass-shadow: 0 2px 10px oklch(0 0 0 / 0.5), 0 16px 42px oklch(0.2 0.089 332.1 / 0.45),
+    --glass-shadow: 0 2px 10px oklch(0 0 0 / 0.5), 0 16px 42px oklch(0.2 0.079 7.62 / 0.45),
       inset 0 1px 0 var(--glass-hi);
     --glass-border: oklch(1 0 0 / 0.14);
     --puck: oklch(1 0 0 / 0.1);
@@ -449,30 +477,30 @@
 /* Repeated verbatim so an explicit dark override wins even when the OS is in
    light mode. Keep in lockstep with the block above. */
 :root[data-theme='dark'] {
-  --bg: oklch(0.178 0.018 332.1);
-  --surface: oklch(0.228 0.022 332.1);
-  --surface-2: oklch(0.288 0.026 332.1);
-  --surface-3: oklch(0.202 0.02 332.1);
-  --text: oklch(0.967 0.006 332.1);
-  --muted: oklch(0.735 0.016 332.1);
-  --faint: oklch(0.545 0.016 332.1);
-  --border: oklch(0.355 0.024 332.1);
-  --fill: oklch(0.967 0.006 332.1 / 0.12);
-  --fill-2: oklch(0.967 0.006 332.1 / 0.085);
-  --fill-3: oklch(0.967 0.006 332.1 / 0.06);
+  --bg: oklch(0.178 0.018 7.62);
+  --surface: oklch(0.228 0.022 7.62);
+  --surface-2: oklch(0.288 0.026 7.62);
+  --surface-3: oklch(0.202 0.02 7.62);
+  --text: oklch(0.967 0.006 7.62);
+  --muted: oklch(0.735 0.016 7.62);
+  --faint: oklch(0.545 0.016 7.62);
+  --border: oklch(0.355 0.024 7.62);
+  --fill: oklch(0.967 0.006 7.62 / 0.12);
+  --fill-2: oklch(0.967 0.006 7.62 / 0.085);
+  --fill-3: oklch(0.967 0.006 7.62 / 0.06);
   --danger: oklch(0.68 0.14 72);
   --ok: oklch(0.76 0.17 150);
-  --accent-text: oklch(0.8 0.174 332.1);
-  --grad-ambient: radial-gradient(90ch 60ch at 8% -10%, oklch(0.6489 0.2369 26.96 / 0.3), transparent 62%),
-    radial-gradient(80ch 60ch at 105% 8%, oklch(0.5941 0.2132 332.1 / 0.3), transparent 60%),
-    radial-gradient(70ch 50ch at 50% 108%, oklch(0.4634 0.1899 29.23 / 0.24), transparent 64%);
-  --skeleton: oklch(0.967 0.006 332.1 / 0.09);
+  --accent-text: oklch(0.8 0.115 7.62);
+  --grad-ambient: radial-gradient(90ch 60ch at 8% -10%, oklch(0.7357 0.1631 355.86 / 0.3), transparent 62%),
+    radial-gradient(80ch 60ch at 105% 8%, oklch(0.7087 0.1795 7.62 / 0.3), transparent 60%),
+    radial-gradient(70ch 50ch at 50% 108%, oklch(0.6816 0.1958 19.39 / 0.24), transparent 64%);
+  --skeleton: oklch(0.967 0.006 7.62 / 0.09);
   --blur: saturate(185%) blur(24px);
-  --glass: oklch(0.32 0.04 332.1 / 0.5);
-  --glass-nav: oklch(0.32 0.04 332.1 / 0.62);
-  --glass-strong: oklch(0.3 0.042 332.1 / 0.78);
+  --glass: oklch(0.32 0.04 7.62 / 0.5);
+  --glass-nav: oklch(0.32 0.04 7.62 / 0.62);
+  --glass-strong: oklch(0.3 0.042 7.62 / 0.78);
   --glass-hi: oklch(1 0 0 / 0.18);
-  --glass-shadow: 0 2px 10px oklch(0 0 0 / 0.5), 0 16px 42px oklch(0.2 0.089 332.1 / 0.45),
+  --glass-shadow: 0 2px 10px oklch(0 0 0 / 0.5), 0 16px 42px oklch(0.2 0.079 7.62 / 0.45),
     inset 0 1px 0 var(--glass-hi);
   --glass-border: oklch(1 0 0 / 0.14);
   --puck: oklch(1 0 0 / 0.1);
@@ -1092,7 +1120,7 @@ h2.t-label {
   background: var(--grad-brand);
   color: var(--on-accent);
   font-weight: 700;
-  box-shadow: 0 2px 10px oklch(0.485 0.218 332.1 / 0.45);
+  box-shadow: 0 2px 10px oklch(0.485 0.19 7.62 / 0.45), inset 0 0 0 1px var(--accent-text);
 }
 
 /* ------------------------------------------------------------- lists --- */
@@ -1316,7 +1344,7 @@ h2.t-label {
   background: var(--grad-brand);
   border-color: transparent;
   color: var(--on-accent);
-  box-shadow: 0 2px 10px oklch(0.485 0.218 332.1 / 0.4);
+  box-shadow: 0 2px 10px oklch(0.485 0.19 7.62 / 0.4), inset 0 0 0 1px var(--accent-text);
 }
 
 /* ------------------------------------------------- home tile carousel --- */
@@ -1452,7 +1480,7 @@ h2.t-label {
 .featured-hero-btn {
   align-self: flex-start;
   background: var(--grad-brand);
-  box-shadow: 0 4px 14px oklch(0.485 0.218 332.1 / 0.42);
+  box-shadow: 0 4px 14px oklch(0.485 0.19 7.62 / 0.42), inset 0 0 0 1px var(--accent-text);
   color: var(--on-accent);
   font-weight: 700;
   font-size: var(--fs-meta);
@@ -1468,11 +1496,66 @@ h2.t-label {
   transform: scale(0.95);
 }
 
+/* --------------------------------------------------------- jam sleeve ---
+
+   The Featured sleeve's smaller sibling (Library's JamHero): same card, same
+   grid, same lit-pill action, three declarations of difference. It exists so
+   live social state gets the one surface form Home already has, rather than
+   a second visual language — and it stays SMALLER so the "never more than
+   one full-size banner per screen" rule below still holds literally.
+
+   The eyebrow is --ok, not the brand sweep, and that is load-bearing: this is
+   the app reporting that someone is live. The same rule put the playing
+   marker on --ok and keeps the friends panel's live dot off the gradient. */
+.jam-hero {
+  grid-template-columns: minmax(84px, 112px) 1fr;
+}
+
+.jam-hero .featured-hero-art {
+  min-height: 112px;
+}
+
+.jam-hero .featured-hero-title {
+  font-size: var(--fs-item);
+  line-height: 20px;
+  letter-spacing: -0.2px;
+}
+
+.jam-hero-eyebrow {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--ok);
+}
+
+/* The "already in your jam" case: a statement, not a dead button. Same metrics
+   as .featured-hero-sub so the body does not jump between the two states. */
+.jam-hero-note {
+  font-size: var(--fs-meta);
+  line-height: 17px;
+  font-weight: 600;
+  color: var(--ok);
+  margin: 3px 0 0;
+}
+
 /* Below ~420px the two columns leave the caption about 14 characters, so the
    sleeve goes full-bleed above its caption instead of beside it. */
 @media (max-width: 420px) {
   .featured-hero {
     grid-template-columns: 1fr;
+  }
+
+  /* ...except the jam sleeve, whose 84px column still leaves a usable
+     caption at 360px and which must not become a second full-bleed banner
+     stacked above the real one. */
+  .jam-hero {
+    grid-template-columns: minmax(84px, 112px) 1fr;
+  }
+
+  .jam-hero .featured-hero-art {
+    aspect-ratio: auto;
+    min-height: 112px;
+    border-bottom: 0;
   }
 
   .featured-hero-art {
@@ -1842,28 +1925,48 @@ button.card:active .card-row {
 /* ------------------------------------------------------- friends ball --- */
 
 /* A floating affordance rather than a seventh dock tab: at 360px seven tabs
-   leave ~37px of label each and the longest two ellipse. --dock-h already
-   accounts for the mini player, so this rides up with it for free.
+   leave ~37px of label each and the longest two ellipse. That call stands —
+   this is NOT a tab and the dock is still six.
 
-   The +70px clears the toast lane, which starts at --dock-h + 14px and is
-   full-width on a phone — at the same height a toast (z-index 50) would land
-   on top of the ball and swallow the tap.
+   WHAT CHANGED, on "friend tab put it better place kinda hovering in weird
+   place": it used to sit at --dock-h + 70px, a lone orb suspended in the
+   middle of the screen with nothing under it. Once the previous pass gave
+   the nav bar the deep-glass treatment, that read as disconnected chrome —
+   a different material, floating apart from the one it belongs to. It is now
+   DOCKED: + 10px instead of + 70px, which is the dock's own inter-pill gap,
+   so it settles directly on top of whichever pill is topmost (tab bar, mini
+   player or jam bar — see below) as the trailing cap of that stack. It also
+   drops --glass-strong for --glass-nav + --blur-deep, the bar's own recipe,
+   so it is made of the same glass it now sits on.
+
+   The arithmetic works because the top edge of the dock stack is ALWAYS
+   exactly --dock-h above the viewport bottom, in all four states: the token
+   is built from the same pill heights and gaps the dock lays out. So this
+   never collides with the jam bar — it rides above it the way it already
+   rode above the mini player, and --dock-h is untouched (adding a row to the
+   dock itself would have made its height conditional on being signed in).
+
+   The toast lane moved up to clear it: toasts are full-width and z-index 50,
+   so at the old + 14px one would land on the ball and swallow the tap.
    shortcut: a stack of three or more toasts still reaches up into it; they
-   last 4s, so revisit only if toasts ever become persistent. */
+   last 4s, so revisit only if toasts ever become persistent.
+
+   The third right: term keeps it flush with the dock's 500px cap once the
+   viewport is wider than the pills, instead of drifting out to the gutter. */
 .friend-ball {
   position: fixed;
   z-index: 40;
-  right: max(env(safe-area-inset-right), var(--gutter-x));
-  bottom: calc(var(--dock-h) + 70px);
+  right: max(env(safe-area-inset-right), var(--gutter-x), calc(50vw - 250px));
+  bottom: calc(var(--dock-h) + 10px);
   width: 54px;
   height: 54px;
   display: grid;
   place-items: center;
   border-radius: 50%;
   overflow: visible;
-  background: var(--glass-strong);
-  backdrop-filter: var(--blur);
-  -webkit-backdrop-filter: var(--blur);
+  background: var(--glass-nav);
+  backdrop-filter: var(--blur-deep);
+  -webkit-backdrop-filter: var(--blur-deep);
   border: 1px solid var(--glass-border);
   box-shadow: var(--glass-shadow);
   color: var(--text);
@@ -1879,7 +1982,7 @@ button.card:active .card-row {
   background: var(--grad-brand);
   border-color: transparent;
   color: var(--on-accent);
-  box-shadow: 0 6px 20px oklch(0.485 0.218 332.1 / 0.5);
+  box-shadow: 0 6px 20px oklch(0.485 0.19 7.62 / 0.5), inset 0 0 0 1px var(--accent-text);
 }
 
 /* the friend's photo fills the ball, clipped to the circle */
@@ -2286,6 +2389,98 @@ button.card-row:disabled {
   height: 3px;
   background: var(--grad-brand);
   transition: width 0.25s linear;
+}
+
+/* --------------------------------------------------------- load wave ---
+
+   "add a loading wave like thin spinner when a song is clicked before it
+   start playing". The state already existed — PlayerEngine has carried
+   `loading` since it was written, set on playQueue/skip and on the <audio>
+   element's `waiting` event — and no component had ever read it. A cold
+   YouTube resolve through the extractor takes seconds and the app showed
+   nothing for them.
+
+   A bar, not a disc: this is the same 3px lane the mini player's progress
+   already owns, so the indicator appears exactly where the eye is already
+   asking "how far in am I". It REPLACES the determinate fill rather than
+   joining it (see MiniPlayer) — a fill frozen at 0 % next to a running
+   indicator is two claims about one track.
+
+   This is the app's FIRST looping animation. Everything else here either
+   reports a finite transition or is static by decision (--grad-ambient). It
+   earns the exception on the same terms the skeleton sheen does: it runs
+   only while something is genuinely in flight, and it stops when it lands. */
+.load-wave {
+  position: absolute;
+  z-index: 2;
+  left: 0;
+  right: 0;
+  height: 3px;
+  overflow: hidden;
+  border-radius: 999px;
+  pointer-events: none;
+}
+
+.mini .load-wave {
+  bottom: 0;
+}
+
+/* The scrub's visible 7px track starts at padding-block 20.5px; 22px centres
+   the 3px wave on it. Absolute, so showing and hiding it shifts no layout. */
+.scrub {
+  position: relative;
+}
+
+.scrub .load-wave {
+  top: 22px;
+}
+
+.load-wave::after {
+  content: '';
+  position: absolute;
+  inset-block: 0;
+  width: 42%;
+  border-radius: 999px;
+  /* --accent-text, NOT --grad-brand, and the difference is measured. The
+     sweep is light in both themes; on the near-white lane under the mini
+     player it is 2.42:1 in light mode, and this bar is the only visual proof
+     that anything is happening. --accent-text is the token for "the brand,
+     drawn as a LINE, clamped to read against this theme" — the same reason
+     the focus ring takes it — and measures 7.06 / 5.75:1 on that lane.
+     .mini-progress keeps the sweep: it is a position cue, not a report, and
+     Now Playing states the position in figures as well. */
+  background: var(--accent-text);
+  animation: load-wave 1.15s var(--ease-smooth) infinite;
+}
+
+/* Now Playing is flooded with the record's own colour; the brand sweep is
+   the one thing that screen never uses. */
+.scrub .load-wave::after {
+  background: var(--np-ink);
+}
+
+/* -100% is fully off the leading edge; 238% is (100 / 42) * 100, i.e. fully
+   off the trailing one — so the sliver crosses and clears at both ends. */
+@keyframes load-wave {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(238%);
+  }
+}
+
+/* Reduced motion still has to say "busy". A static PARTIAL bar would read as
+   a progress fill stuck at 42 %, so the sliver becomes the full lane at
+   reduced opacity — distinguishable from .mini-progress, which is opaque and
+   almost never exactly full. The sr-only role="status" beside it is the
+   non-visual answer and is always present. */
+@media (prefers-reduced-motion: reduce) {
+  .load-wave::after {
+    animation: none;
+    width: 100%;
+    opacity: 0.45;
+  }
 }
 
 .mini-open {
@@ -2970,7 +3165,7 @@ button.card-row:disabled {
      follow — a coloured object casts a coloured shadow, and neutral black
      over a violet-magenta ground reads as dirt rather than as dimming.
      Same scrim weight, tinted into the brand hue. */
-  background: oklch(0.18 0.06 332.1 / 0.42);
+  background: oklch(0.18 0.06 7.62 / 0.42);
   animation: sheet-fade 0.15s ease-out;
 }
 
@@ -3199,7 +3394,9 @@ button.card-row:disabled {
   position: fixed;
   left: 12px;
   right: 12px;
-  bottom: calc(var(--dock-h) + 14px);
+  /* +72px, not +14px: the friends ball is now docked at --dock-h + 10px and
+     is 54px tall, and a full-width toast at z-index 50 would cover it. */
+  bottom: calc(var(--dock-h) + 72px);
   /* RESPONSIVE: auto margins centre it once the cap bites */
   max-width: 420px;
   margin-inline: auto;

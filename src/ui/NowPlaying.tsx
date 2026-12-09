@@ -7,6 +7,7 @@ import { useStore } from './store'
 import { Artwork } from './Artwork'
 import { Icon } from './Icon'
 import { formatTime } from './TrackRow'
+import { LoadWave } from './MiniPlayer'
 import { Lyrics } from './Lyrics'
 import { Queue } from './Queue'
 import { TrackMenu } from './TrackMenu'
@@ -97,6 +98,7 @@ const REPEAT_LABEL: Record<RepeatMode, string> = {
 
 function Scrubber(): JSX.Element {
   const { positionSec, durationSec } = useStore(player.progress)
+  const loading = useStore(player.state).loading
   const [drag, setDrag] = useState<number | null>(null)
   const value = drag ?? positionSec
   const max = durationSec > 0 ? durationSec : 0
@@ -108,7 +110,15 @@ function Scrubber(): JSX.Element {
 
   return (
     // --p drives the filled part of the track: a styled range loses the free `accent-color` fill
-    <div className="scrub" style={{ '--p': max > 0 ? Math.min(value, max) / max : 0 } as CSSProperties}>
+    <div
+      className="scrub"
+      aria-busy={loading || undefined}
+      style={{ '--p': max > 0 ? Math.min(value, max) / max : 0 } as CSSProperties}
+    >
+      {/* Overlaid on the track rather than added above it, so nothing on this
+          screen shifts when a resolve starts or finishes. Takes --np-ink, not
+          the brand sweep: everything on Now Playing is the record's colour. */}
+      {loading ? <LoadWave label="Loading song" /> : null}
       <input
         type="range"
         min={0}

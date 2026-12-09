@@ -106,10 +106,10 @@ pill, in near-white, lifted off the glass by a shadow **in its own hue**.
 
 | Place | Form |
 |---|---|
-| Selected tab | `--grad-brand` pill, icon + label knocked out, violet lift |
-| Selected / pressed chip | the same pill, borderless |
-| "Play now" on the featured sleeve | the same pill |
-| The Friends ball, open | the same sweep on a 54px circle |
+| Selected tab | `--grad-brand` pill, icon + label knocked out, hue-matched lift, 1px rim |
+| Selected / pressed chip | the same pill, borderless, same rim |
+| "Play now" on the featured sleeve | the same pill, same rim |
+| The Friends ball, open | the same sweep on a 54px circle, same rim |
 | Unread count in the jam bar | the same sweep, capsule |
 | A toast's action | the same sweep, capsule |
 | The account / friend avatar | the same sweep as a filled disc |
@@ -117,6 +117,11 @@ pill, in near-white, lifted off the glass by a shadow **in its own hue**.
 
 Never colour-only: the selected tab also goes to weight 700, chips also lose
 their border, and every one of these carries an accessible name.
+
+**The ink in the pill is dark now, and the pill carries a rim.** Both follow
+from the brand becoming a light coral range — see "The knockout flips" and
+"The lit pill needed a rim" below. The *grammar* is untouched: state is still a
+filled shape, never a tinted word.
 
 **The counter-move is the live bar.** "This track is playing" is *not* the
 brand sweep — it is `--ok`, at hue 150, a third of the colour wheel away. See
@@ -160,25 +165,33 @@ warm-85-light / cool-265-dark split. A grey ramp under a coloured gradient
 reads as a grey box with a coloured sticker on it; a ramp that shares the
 gradient's hue reads as one object lit from behind.
 
-That trace is **332.1 — vivid-orchid's hue — and it moved there with the
-palette.** It used to be 300: the midpoint of a brand band that no longer
-exists, and a generic violet. Leaving the whole neutral ramp tinted with the
-exact hue this document spent two passes disavowing, while the brand itself
-went magenta-and-red, would have been the inconsistency rather than the fix.
-Chroma here is 0.004–0.026, so the shift is invisible per-tier and audible
-across a screen.
+That trace has followed the brand every time the brand moved: **300** (a
+generic violet, the midpoint of a band that no longer exists) → **332.1**
+(vivid-orchid) → **7.62** now, the midpoint of the owner's two-stop range.
+Leaving the ramp tinted orchid while the brand went coral-and-red would have
+been the inconsistency rather than the fix. Chroma here is 0.004–0.026, so
+the shift is invisible per-tier and audible across a screen.
 
 | Token | Light | Dark |
 |---|---|---|
-| `--bg` | `0.971 0.008 332.1` | `0.178 0.018 332.1` |
-| `--surface` | `0.995 0.0035 332.1` | `0.228 0.022 332.1` |
-| `--surface-2` | `0.935 0.012 332.1` | `0.288 0.026 332.1` |
-| `--text` | `0.205 0.012 332.1` | `0.967 0.006 332.1` |
-| `--muted` | `0.46 0.016 332.1` | `0.735 0.016 332.1` |
-| `--border` | `0.86 0.014 332.1` | `0.355 0.024 332.1` |
+| `--bg` | `0.971 0.008 7.62` | `0.178 0.018 7.62` |
+| `--surface` | `0.995 0.0024 7.62` | `0.228 0.022 7.62` |
+| `--surface-2` | `0.935 0.012 7.62` | `0.288 0.026 7.62` |
+| `--text` | `0.205 0.012 7.62` | `0.967 0.006 7.62` |
+| `--muted` | `0.46 0.016 7.62` | `0.735 0.016 7.62` |
+| `--border` | `0.86 0.014 7.62` | `0.355 0.024 7.62` |
 
 Elevation in dark mode is still lightness: 0.178 → 0.228 → 0.288. Nothing is
 pure black or pure white in either theme.
+
+**Four near-white values had to shrink, and this is the third consecutive
+pass that caught one.** The sRGB chroma ceiling collapses as L → 1 and it is
+*tighter* at hue 7.62 than at 332.1, so `--surface` (0.0035 → 0.0024),
+`--glass` and `--glass-nav` (0.0073 → 0.0048) and `--glass-strong` (0.005 →
+0.0033) would all have been silently clipped by the browser at the new hue.
+The visible difference is nil; the point is that the file says what it
+renders. Verified by parsing the stylesheet and converting all 100 `oklch()`
+values to linear sRGB — none is outside the gamut.
 
 ### The accent — three tokens, three jobs
 
@@ -186,109 +199,111 @@ This is the part most worth understanding before editing anything:
 
 | Token | Value | Used for |
 |---|---|---|
-| `--grad-brand` | 135° sweep, five stops — **adapted**, see below | **every fill** you knock type out of |
-| `--accent` | `0.485 0.218 332.1` flat | the fill's flat fallback (`--color-primary`) |
-| `--accent-text` | `0.45 0.199 332.1` L / `0.8 0.174 332.1` D | **every line and every coloured word** |
-| `--grad-ambient` | the five brand colours, **literal** | the page ground, behind everything |
+| `--grad-brand` | 135° sweep, **two stops, literal** — see below | **every fill** you knock type out of |
+| `--accent` | `0.7087 0.1795 7.62` flat (`#fa698c`) | the fill's flat fallback (`--color-primary`) |
+| `--accent-text` | `0.45 0.175 7.62` L / `0.8 0.115 7.62` D | **every line and every coloured word** |
+| `--on-accent` | `0.205 0.012 7.62` — **dark ink**, no theme pair | the type knocked out of the fill |
+| `--grad-ambient` | the same two colours plus their midpoint, literal | the page ground, behind everything |
 
-#### The palette is the owner's own, given by name — this ends the hue question
+#### The gradient is a two-stop range, given by the owner, and it is literal
 
-Two passes guessed. The first asserted a violet "from `assets/logo.png`" and
-had never opened the file. The second actually sampled it — all 1 023 × 1 023
-px, quantised, weighted, converted — and derived `348 → 326 → 304`. That was
-honest work and it was in the right neighbourhood on the magenta end, but it
-was wrong on the warm end and it is **moot**, because the owner has now
-supplied their actual, official, named brand palette directly:
+> "the gradient use this #F779AD to #FA5966 use this ranged gradient"
 
-| Name | sRGB | OKLCH (recomputed here, sRGB → linear → OKLab → OKLCH) |
+| sRGB | OKLCH (recomputed here, sRGB → linear → OKLab → OKLCH) | |
 |---|---|---|
-| `--inferno` | `#aa0000` | `0.4634 0.1899 **29.23**` |
-| `--black` | `#000000` | `0 0 0` |
-| `--vivid-orchid` | `#c23db5` | `0.5941 0.2132 **332.10**` |
-| `--red` | `#ff0000` | `0.6280 0.2576 **29.23**` |
-| `--cinnabar` | `#ff3333` | `0.6489 0.2369 **26.96**` |
+| `#F779AD` | `0.7357 0.1631 **355.86**` | coral pink |
+| `#FA5966` | `0.6816 0.1958 **19.39**` | warm red |
 
-with their own gradient order, in their own CSS:
-`linear-gradient(135deg, inferno, black, orchid, red, cinnabar)`.
+Both round-trip back to their exact hex.
 
-Every conversion round-trips back to its exact hex. There is nothing left to
-derive and no sampling to defend: **the brand is two arcs** — a red one at
-26.96–29.23 and a magenta one at 332.10 — **plus black**, which is a stop in
-its own right and not a shade of anything.
+**This supersedes the five-stop literal/adapted split outright.** The previous
+pass was handed five named colours (`inferno`, `black`, `vivid-orchid`, `red`,
+`cinnabar`), three of which were too light to knock near-white type out of, so
+`--grad-brand` carried a contrast-derived *adaptation* of them while
+`--grad-ambient` carried the originals. A range is a different instruction from
+a list, and a narrower one: there is no stop order to preserve, no black, and
+nothing left to reconcile. The adapted gradient, the literal/adapted table and
+the warm-end-collapse note are all gone rather than amended.
 
-#### Literal vs adapted — the one thing to understand before editing a token
+#### The knockout flips — this is the whole pass
 
-Aurora's gradient-safety rule, enforced since its first pass: every stop of
-`--grad-brand` must sit at **L ≤ 0.485**, so `--on-accent` (near-white) clears
-4.5:1 at *any* point along the sweep. That is what makes it safe to knock type
-out of a filled gradient — a selected tab pill, "Play now", the friends ball.
+Aurora's gradient-safety rule, enforced since its first pass, was: every stop
+of `--grad-brand` must sit at **L ≤ 0.485**, so near-white `--on-accent` clears
+4.5:1 anywhere along the sweep. That is what makes it safe to knock type out of
+a filled gradient — a selected tab pill, "Play now", the friends ball.
 
-Three of the five given colours break it. `inferno` (L 0.463) and `black`
-(L 0) clear it; **`vivid-orchid` (0.594), `red` (0.628) and `cinnabar`
-(0.649) do not.** They are brighter than any knockout-safe fill can be.
+**Both new stops are light.** L 0.736 and 0.682. Near-white on them measures
+**2.42 and 3.00:1**. There were exactly two ways out:
 
-So the palette is used two ways, and the token name tells you which:
+| | |
+|---|---|
+| (a) adapt both stops down to L ≤ 0.485 | returns a dark maroon sweep and throws away the one thing the owner actually specified — *the colour* |
+| (b) keep the stops exactly as given and make `--on-accent` **dark ink** | **7.10 / 5.72:1** along the sweep, 6.37:1 at its midpoint |
 
-| Token | Status | What it holds |
-|---|---|---|
-| `--grad-ambient` | **LITERAL** | the brand colours exactly as given, unmodified |
-| `--grad-brand` | **ADAPTED** | same hues to 2 d.p., same stop order, same 135°; the three bright stops pulled to L 0.485 at ~99 % of the sRGB chroma ceiling. `inferno` and `black` stay literal. |
+**(b) is taken.** It is one token's value instead of two gradients' worth of
+derivation; every knockout site in the app already reads `var(--on-accent)`, so
+not one of them changed; and the brand the owner sees is the brand they sent.
+The lightness rule inverts with it: **a stop may now be as light as it likes
+and must stay above L ≈ 0.60**, which both do with margin.
 
-This is stated plainly rather than buried because the owner should be able to
-tell at a glance which token is their exact brand and which is a legibility
-derivative. `--grad-brand` is **not** a 1:1 reproduction and is not claimed to
-be one.
+`--on-accent` still has **no dark-theme override**, and now needs one even
+less: the fill is the same light sweep in both themes, so the ink on it is the
+same ink in both themes.
 
 ```
 --grad-brand: 135deg
-  inferno   #aa0000  oklch(0.4634 0.1899 29.23)    0%   LITERAL
-  black     #000000  oklch(0 0 0)                  25%  LITERAL
-  orchid    ← #c23db5 oklch(0.485 0.218 332.1)     50%  adapted
-  red       ← #ff0000 oklch(0.485 0.198 29.23)     75%  adapted
-  cinnabar  ← #ff3333 oklch(0.485 0.197 26.96)    100%  adapted
+  #F779AD  oklch(0.7357 0.1631 355.86)    0%   LITERAL
+  #FA5966  oklch(0.6816 0.1958  19.39)  100%   LITERAL
 ```
 
-Knocked-out `--on-accent` measures **7.40 / 20.04 / 6.93 / 6.77 / 6.77:1**
-along those five stops. Floor is 4.5.
+#### The lit pill needed a rim — the one real cost of the flip
 
-**The warm end collapses, and that is honest rather than hidden.** Adapted red
-(`#b40201`) and adapted cinnabar (`#b40112`) land within a code value or two
-of literal inferno (`#aa0000`): at L 0.485 those three hues are 2.3° apart and
-the source colours differed mostly in *lightness*, which is the exact axis the
-contrast rule spends. The sweep's drama therefore comes from the black stop and
-the magenta one — which is also where it comes from in the owner's own
-gradient.
+A light fill on light glass has a weak **boundary** even when the type on it is
+perfect. Measured against the nav bar over the page ground, the selected-tab
+pill is **2.26 / 2.81:1 in light mode** — under WCAG 1.4.11's 3:1 for a
+component boundary — against 4.90 / 3.95:1 in dark.
 
-Two values that would have been **silently clipped by the browser** were caught
-and fixed in the same pass, the way two were in the pass before: `--on-accent`
-inherited chroma 0.012, but max chroma at L 0.985 is 0.0112 at hue 332.1 (it
-was 0.0129 at the old 326), so it drops to 0.010; and the three light glass
-tints at L 0.99–0.993 were carrying chroma 0.010–0.012 against ceilings of
-0.0051–0.0074. Every `oklch()` in the stylesheet is now inside sRGB — verified
-by parsing the file and converting each value to linear sRGB; the only residual
-overflow anywhere is 4×10⁻⁴ on literal white and 7×10⁻⁵ on literal `#ff3333`,
-both of which are exact sRGB corners and are float noise, not clipping.
+That is the *mirror* of the failure it replaces, not a new one: **the old dark
+sweep measured 6.50:1 light and 1.71:1 dark on the same bar.** The system has
+been failing one theme at a time ever since the pill stopped being an ink
+block, and nobody had measured this particular pair before. Both halves are
+now stated.
 
-#### The ground is the brand, literal and unmodified
+The fix is an `inset 0 0 0 1px var(--accent-text)` rim on the four pill
+surfaces (selected tab, `.chip.on`, the hero button, the open friends ball).
+It is free in both directions because `--accent-text` is already defined as
+"the brand, clamped to read against *this* theme's ground": dark coral on a
+light pill in light mode (**7.34:1** against the bar), light coral in dark mode
+(**5.63:1**). A rim rather than a darker fill, because the fill is the thing
+the owner specified and is not available to spend. An inset box-shadow rather
+than a border, because `border-color` cannot take a gradient and a real border
+would change every pill's box size.
 
-`--grad-ambient` is where the exact colours live. Three blooms: **cinnabar at
-the head, vivid-orchid at the shoulder, inferno at the foot** — the owner's
-gradient opened out across a viewport. This is the token to read if you want to
-know what the brand actually looks like.
+#### The 2.55:1 trap from the previous pass cannot recur
 
-They can be literal precisely because **nothing is ever read against them**: an
+Checked rather than assumed. `--accent` used to be a dark gradient stop
+(L 0.485) and measured **2.55:1** against the dark page ground, which is why
+the focus ring had to be moved off it. At L 0.709 it measures **6.72:1** there.
+`--accent-text` remains the token anything drawn as a *line* takes, on the
+separate and still-valid ground that it is theme-clamped; both arms run just
+under the sRGB ceiling at hue 7.62 (0.1803 / 0.1189 afforded, 0.175 / 0.115
+used).
+
+#### The ground is the same range, opened out across a viewport
+
+Three blooms, because two cannot light the head, the shoulder and the foot of
+a scrolling page: **the two given endpoints plus their midpoint**, which is
+`--accent`. Still literal, because nothing is ever read against them — a
 0.13–0.17 alpha bloom diffused behind every surface in the app is a material,
 not a marker. Measured over the composited ground anyway (alpha-composited in
 *gamma-encoded* sRGB, which is what a browser does — compositing in linear
-light overstates these by roughly 2×): `--text` clears 12.9:1 light / 11.9:1
-dark and `--muted` 5.1 / 5.6:1 at the worst bloom.
+light overstates these by roughly 2×): at the worst bloom `--text` clears
+14.0:1 light / 10.0:1 dark and `--muted` 5.6 / 4.65:1.
 
-**Both themes now carry identical bloom colours and differ only in alpha**
-(0.16/0.17/0.13 light, 0.30/0.30/0.24 dark). The previous pass darkened the
-stops for dark mode; with a literal palette that would quietly make dark mode a
-different brand.
+**Both themes carry identical bloom colours and differ only in alpha**
+(0.16/0.17/0.13 light, 0.30/0.30/0.24 dark), as before.
 
-### Status is not brand — and the brand just took `--danger`'s hue
+### Status is not brand — and this time neither token had to move
 
 | State | Light | Dark |
 |---|---|---|
@@ -298,36 +313,32 @@ different brand.
 Carried from `bridge/DESIGN.md`, through Sleeve, through every Aurora
 revision: **status meaning must never read through the same hue as the chrome
 around it** — specifically so a filled error state and a filled selected state
-are never confusable. Under Sleeve it was free. Under Aurora it shaped the
-palette. Under the owner's literal palette it is **violated on arrival**:
-`--danger` sat at hue 27, and `inferno` / `red` / `cinnabar` sit at 26.96–29.23.
-Same hue, to within a rounding error. A failed download and a selected tab
-would have been the same red.
+are never confusable. `--danger` moved 27 → 72 one pass ago, forced, because
+the five-colour palette put three brand stops at H 27.0–29.2, the exact hue
+`--danger` had occupied since the bridge.
 
-The brand is not negotiable, so `--danger` moved. The wheel left exactly one
-opening. The brand occupies two arcs (26.96–29.23 and 332.10) whose gap
-*through zero* is only 54.9° — so rotating `--danger` down into rose puts it
-27° from cinnabar and 28° from orchid, which is worse. The only direction with
-room is **up from red, into ember and amber**:
+**Neither token moves for the new range, and that was recomputed rather than
+carried.** The brand is now a single arc, 355.86 → 19.39:
 
 | Separation | Degrees |
 |---|---|
-| `--danger` 72 ↔ `cinnabar` 26.96 (nearest brand stop) | **45.0** |
-| `--danger` 72 ↔ `inferno` / `red` 29.23 | 42.8 |
-| `--danger` 72 ↔ `vivid-orchid` 332.10 | 99.9 |
+| `--danger` 72 ↔ `#FA5966` 19.39 (nearest brand stop) | **52.6** |
+| `--danger` 72 ↔ `#F779AD` 355.86 | 76.1 |
+| `--ok` 150 ↔ `#FA5966` 19.39 | 130.6 |
+| `--ok` 150 ↔ `#F779AD` 355.86 | 154.1 |
 | `--danger` 72 ↔ `--ok` 150 | 78.0 |
 
-**72 is chosen as the smallest hue that clears 45° from the nearest brand
-stop** — the separation this system used when it had room, and nearly double
-the 39° the previous pass had squeezed down to. Further up the wheel buys
-nothing (80 and 90 are no more alarming and head toward yellow) and costs
-distance from `--ok`.
+52.6° is the tightest pair in the system and it clears the 45° floor this
+document has used since Sleeve with room to spare — **wider, in fact, than the
+45.0° the previous palette forced.** A pink-to-red brand turns out to be
+*easier* to separate status from than a palette that spanned magenta and red
+with black in the middle: it occupies one arc instead of two, so there is only
+one gap to defend rather than three.
 
-**`--ok` did not need to move, and that was checked rather than assumed.** At
-150 it is 78° from the new `--danger` and 120.8° / 177.9° from the two brand
-arcs — the furthest-separated token in the system. Its chroma dropped
-0.15 → 0.142 for an unrelated reason: 0.15 was outside sRGB at L 0.52 and was
-being clipped. The hue is untouched.
+The cost stays exactly what it was and is not re-argued here: at L 0.47 (the
+lightness 4.5:1 on paper demands) no hue in 40–100 is vivid, so light
+`--danger` reads as a dark ember rather than a red alarm. It is never
+colour-only — every failure empty state pairs it with a glyph.
 
 **What it costs, stated plainly: light-mode `--danger` is no longer vivid.**
 4.5:1 on paper forces L ≈ 0.47, and at that lightness no hue between 40 and
@@ -501,6 +512,135 @@ row keeps the press-state work from the previous pass untouched; the shared
 `button.card-row:active` fill still out-specifies the new `.settings .card-row`
 background (0,2,1 over 0,2,0) for any row that is ever a button.
 
+## Three surfaces the owner named — a scoped amendment
+
+### The jam sleeve — Home's one piece of live social state
+
+> "a dedicated card surfacing jam/listening-together state on Home"
+
+`JamHero` in `Library.tsx` is `.featured-hero` plus one modifier class, and
+that is the point: the owner asked for the same *kind* of card, and the app's
+one bold-surface form already exists. `.jam-hero` changes three declarations —
+a narrower art column (84–112px instead of 96–150px), a title at `--fs-item`
+instead of `--fs-title`, and an eyebrow in `--ok`. Nothing else is new.
+
+Keeping it **deliberately smaller** is what preserves the rule at
+`Library.tsx:264-269`: never more than one *full-size* banner per screen. This
+reads as the Featured sleeve's smaller sibling rather than a second one.
+
+**Its eyebrow is `--ok`, never the brand sweep.** This is the app *reporting*
+that someone is live, which is the same distinction that keeps the playing
+marker off the gradient and splits the Friends panel (a friend's progress takes
+the brand sweep; the dot saying they are live keeps `--ok`). It measures 4.62 /
+6.09:1 on the hero's glass.
+
+The three states, and the one it refuses to render:
+
+| Condition | What it shows |
+|---|---|
+| A friend is listening, no jam | "Start a jam" |
+| A friend is listening, jam is mine, they are not in it | "Add to jam" |
+| …and once they are in it | "In your jam" — a statement, not a dead button |
+| **Nobody is listening** | **nothing** |
+
+Hidden rather than empty, which is what `FriendsBall` (null when signed out)
+and the Featured row (only when a catalogue row exists) already do. A "no
+friends are listening" card is a dead end costing a permanent slot at the top
+of Home to say nothing.
+
+The case it deliberately does **not** cover is "in a jam, but no friend of
+yours is independently listening". The JamBar is pinned to the dock the whole
+time that is true, carrying the room's faces and its chat, so a second way in
+on Home would be the same control twice.
+
+`jamOffer()` is **exported from `Friends.tsx` and reused**, not reimplemented.
+Two copies of "can I offer this person a jam" would drift the first time
+`MAX_MEMBERS` or the host check moved. That is the entire change to
+`Friends.tsx`: one `export` keyword.
+
+**Placement: above the rows, and above the skeleton.** It is the only thing on
+Home that *decays* — a friend stops playing and it is gone — where every shelf
+below it is evergreen. It also does not depend on the catalogue, so it must not
+wait behind the catalogue's loading state.
+
+### The friends ball is docked now, not floating
+
+> "friend tab put it better place kinda hovering in weird place"
+
+It used to sit at `--dock-h + 70px`: a lone orb suspended in the middle of the
+screen with nothing under it. Once the previous round gave the nav bar the
+deep-glass treatment, that read as **disconnected chrome** — a different
+material, floating apart from the one it belongs to.
+
+| | Before | After |
+|---|---|---|
+| offset | `--dock-h + 70px` | **`--dock-h + 10px`** — the dock's own inter-pill gap |
+| tint | `--glass-strong` 0.82 / 0.78 | **`--glass-nav`** 0.62 / 0.62 |
+| frost | `--blur` 24px | **`--blur-deep`** 34px |
+
+At +10px it settles directly on top of whichever pill is topmost and reads as
+the trailing cap of the dock stack; on the bar's own glass recipe it is made of
+the same material it now sits on.
+
+**The arithmetic works because the top edge of the dock stack is always exactly
+`--dock-h` above the viewport bottom**, in all four states — the token is built
+from the same pill heights and gaps the dock lays out. So this never collides
+with JamBar's third pill: it rides above it the way it already rode above the
+mini player, and `--dock-h` itself is untouched. Making the ball a real row
+*inside* `.dock` was the obvious alternative and was rejected for exactly that
+reason: the ball is conditional on being signed in, so the dock's height would
+have become conditional too, and `--dock-h` is what six other things measure
+from.
+
+It is still **not a seventh dock tab** — the 360px arithmetic in
+`FriendsBall.tsx:14-18` is unchanged and still correct. Signed-out
+`?addFriend=` reachability, the badge count and the live dot are untouched; no
+component logic changed, only the two CSS offsets.
+
+**The toast lane moved up with it**, `--dock-h + 14px` → `+ 72px`: toasts are
+full-width at z-index 50 and at the old height one would land on the ball and
+swallow the tap. A third `right:` term, `calc(50vw - 250px)`, keeps the ball
+flush with the dock's 500px cap on a wide viewport instead of drifting out to
+the gutter.
+
+### The loading wave — a state that existed and nothing had ever read
+
+> "add a loading wave like thin spinner when a song is clicked before it start
+> playing"
+
+`player.state.loading` has been in `PlayerEngine` since it was written — set on
+`playQueue`/skip and on the `<audio>` element's `waiting` event, cleared on
+`canplay` — and **no component had ever read it.** A cold YouTube resolve
+through the extractor takes seconds and the app showed nothing at all for them.
+The true-hang case was fixed earlier this session with a 45s timeout; the
+ordinary few-second resolve had no feedback whatsoever.
+
+A **bar, not a disc**: it occupies the same 3px lane the mini player's progress
+already owns, so the indicator appears exactly where the eye is already asking
+"how far in am I". It **replaces** the determinate fill rather than joining it —
+a fill frozen at 0 % beside a running indicator is two claims about one track.
+On Now Playing it is absolutely positioned over the scrub's 7px track, so
+nothing on that screen shifts when a resolve starts or finishes.
+
+**It takes `--accent-text`, not `--grad-brand`, and that is measured.** The
+sweep is light in both themes; on the near-white lane under the mini player it
+is 2.42:1, and this bar is the only visual proof that anything is happening.
+`--accent-text` is the token for "the brand drawn as a *line*, clamped to read
+against this theme" — the same reason the focus ring takes it — and measures
+**7.06 / 5.75:1** on that lane. On Now Playing it takes `--np-ink` instead,
+because everything on that screen is the record's colour. `.mini-progress`
+keeps the sweep: it is a position cue, not a report, and Now Playing states the
+position in figures as well.
+
+**This is the app's first looping animation**, and it is declared as an
+exception rather than slipped in. Everything else here either reports a finite
+transition or is static by decision (`--grad-ambient`). It earns the exception
+on the same terms the skeleton sheen does: it runs only while something is
+genuinely in flight, and it stops when it lands. Under
+`prefers-reduced-motion` the sliver becomes the full lane at 0.45 opacity — a
+static *partial* bar would read as a progress fill stuck at 42 % — and an
+`sr-only role="status"` plus `aria-busy` carries it non-visually in every case.
+
 ## Craft layer
 
 **The focus ring — a measured fix, not a restyle.** Switching `--accent` to
@@ -575,19 +715,24 @@ roughly 2×.
 
 | Pair | Ratio | Floor |
 |---|---|---|
-| `--on-accent` on the five `--grad-brand` stops | 7.40 / 20.04 / 6.93 / 6.77 / 6.77:1 | 4.5 |
-| `--accent-text` on `--bg`, light / dark | 7.7 / 9.4:1 | 4.5 |
+| `--on-accent` ink on the two `--grad-brand` stops | 7.10 / 5.72:1 (6.37 at the midpoint) | 4.5 |
+| `--accent-text` on `--bg`, light / dark | 7.5 / 9.7:1 | 4.5 |
+| `--accent` flat on `--bg`, dark — *the old 2.55:1 trap* | **6.7:1** | 3.0 |
 | `--muted` on `--bg`, light / dark | 6.6 / 8.0:1 | 4.5 |
 | `--text` on `--bg`, light / dark | 16.5 / 17.2:1 | 4.5 |
 | `--danger` on `--bg`, light / dark | 6.4 / 6.4:1 | 4.5 |
 | `--ok` live bar on `--bg`, light / dark | 4.7 / 9.4:1 | 3.0 |
-| `--text` over the worst ambient bloom, light / dark | 12.9 / 11.9:1 | 4.5 |
-| `--muted` over the worst ambient bloom, light / dark | 5.1 / 5.6:1 | 4.5 |
-| Settings pane label — `--text` on `--glass` over the ground | 15.8 / 12.0:1 | 4.5 |
-| Settings pane value — `--muted` on `--glass` over the ground | 6.3 / 5.6:1 | 4.5 |
-| Tab label on `--glass-nav` over the ground | 15.7 / 12.7:1 | 4.5 |
+| `--text` over the worst ambient bloom, light / dark | 14.0 / 10.0:1 | 4.5 |
+| `--muted` over the worst ambient bloom, light / dark | 5.6 / **4.65**:1 | 4.5 |
+| Settings pane label — `--text` on `--glass` over the ground | 16.1 / 11.1:1 | 4.5 |
+| Settings pane value — `--muted` on `--glass` over the ground | 6.4 / 5.2:1 | 4.5 |
+| Tab label on `--glass-nav` over the ground | 16.1 / 11.3:1 | 4.5 |
 | Tab label on `--glass-nav` over the **worst cover** (black L / white D) | **6.5 / 3.6:1** | 4.5 |
-| …what that replaced (`--muted` on `--glass-strong`, same covers) | 4.6 / 2.9:1 | 4.5 |
+| Jam sleeve eyebrow — `--ok` on `--glass`, light / dark | 4.6 / 6.1:1 | 4.5 |
+| Load wave — `--accent-text` on the mini lane, light / dark | 7.1 / 5.8:1 | 3.0 |
+| **Selected-tab pill vs the nav bar, light** (fill alone) | **2.26–2.81:1** | 3.0 |
+| …the same pill's new 1px `--accent-text` rim vs the bar | **7.34 / 5.63:1** | 3.0 |
+| …what that replaced (the old dark sweep, same bar) | 6.50 light / **1.71 dark**:1 | 3.0 |
 
 44px tap targets are preserved throughout; the three-way theme mechanism
 (`:root` / `prefers-color-scheme` / `[data-theme]`) is structurally
@@ -703,15 +848,14 @@ appears when it reports something true.
 
 - **Font** — not Inter; the system stack is a thrice-litigated choice for an
   offline-first PWA. Pass with a declared exception.
-- **Colour** — **pass, and no longer on anyone's judgement.** Three passes of
-  provenance: asserted from a logo nobody opened, then genuinely sampled from
-  that logo's pixels, and now simply *given* — the owner supplied their named
-  brand colours (`inferno`, `black`, `vivid-orchid`, `red`, `cinnabar`). The
-  ground carries them literally and unmodified; the knockout-text gradient
-  carries a contrast-derived adaptation of them, labelled as such in both this
-  document and the stylesheet. No stop sits in the violet/indigo zone every
-  AI-built app defaults to. Pinned dark (L ≤ 0.485) for the fill, authored in
-  OKLCH, every value in the file verified inside sRGB by parsing it.
+- **Colour** — **pass, and now fully literal.** Four passes of provenance:
+  asserted from a logo nobody opened, genuinely sampled from that logo's
+  pixels, given as five named colours, and now given as a two-hex range. Both
+  `--grad-brand` and `--grad-ambient` carry the owner's exact values — there
+  is no adaptation left in the system and nothing labelled "derivative". No
+  stop sits in the violet/indigo zone every AI-built app defaults to.
+  Authored in OKLCH, all 100 values in the file verified inside sRGB by
+  parsing it.
 - **Gradients** — three: the brand sweep (a fill, carrying state), the
   ambient ground (the material the design is made of), and the skeleton
   sheen (motion reporting loading). The two purely decorative gradients
@@ -728,8 +872,11 @@ appears when it reports something true.
   range. Pass.
 - **Colour-only state signalling** — every state marker is a filled shape
   plus a weight change, a glyph change, or an accessible name. Pass.
-- **Decorative always-on motion** — none added. The ambient gradient is
-  static by explicit decision. One pre-existing instance remains; see gaps.
+- **Decorative always-on motion** — still none. The ambient gradient is
+  static by explicit decision. The loading wave loops, but it is not
+  decorative and not always-on: it runs only while a resolve is genuinely in
+  flight, stops when it lands, and has a reduced-motion fallback. Declared
+  exception. One pre-existing instance remains; see gaps.
 - **Accessibility gate** — one real failure found and fixed (the dark-mode
   focus ring), all key pairs measured and tabulated above, 44px targets
   preserved, reduced-motion kill-switch intact.
@@ -743,11 +890,26 @@ computed in a script — not measured with a picker in a real window. Nor
 could either of the owner's two references be loaded. The highest-uncertainty
 visual calls, in order:
 
-0. **RESOLVED — the brand hue.** This was #1 on the previous list and is no
-   longer a judgement call: the mark was sampled pixel-by-pixel and the band
-   follows the measurement. It can still be *disliked*, but it can no longer
-   be wrong about where the app's colour comes from. See "The band is
-   measured from the mark now".
+0. **RESOLVED, permanently — the brand hue.** Sampled from the mark, then
+   superseded by five named colours, now superseded again by a two-hex range
+   the owner typed. There is nothing left to infer and `--grad-brand` is
+   literal, so this can be *disliked* but can no longer be *wrong*.
+
+-1. **NEW, and the top visual risk of this pass — a light brand on light
+   glass.** Every filled brand surface in light mode is now a pale coral on
+   a near-white frosted panel. The *type* on it is fine (5.72–7.10:1) and the
+   new 1px rim gives the boundary 7.34:1, but **the fill's own 2.26–2.81:1
+   against the bar was never seen in a window**, and "does the selected tab
+   still read as selected at a glance in daylight" is a question arithmetic
+   cannot answer. If it reads washy, the fix is the rim's weight (it is one
+   `inset` term on four rules), not the fill — the fill is the brief.
+
+-2. **NEW — `--on-accent` is dark ink and nobody has looked at it.** Dark type
+   knocked out of a light coral pill is the correct contrast answer and the
+   opposite of what every previous version of this app did. Three passes of
+   this document argued for near-white knockout text; this one inverts it on
+   measurement. It will look different in a way no amount of code reading
+   predicts.
 
 1. **Whether this is the "iPhone glass" the owner meant.** It is built from
    general knowledge of iOS material design because the Figma file 403'd. If
@@ -760,22 +922,44 @@ visual calls, in order:
    substantially quieter. If it reads as *too* quiet on a screen that is
    nothing but section headers and cards, `h2.t-label` is one rule to revert.
 
-3. **RESOLVED, then replaced — `--danger` clearance.** The previous pass had
-   narrowed it to 39° and flagged it. The literal palette destroyed it
-   outright (brand and `--danger` landed on the same hue), and the fix took it
-   to **45.0°** — wider than this system has run since Sleeve. What replaces
-   it on this list is the *kind* of colour `--danger` now is: a dark ember
-   amber in light mode rather than a red. Legible and measurably separated,
-   but "destructive" has never been amber in this app before and it has not
-   been seen on a screen.
+3. **RESOLVED and improving — `--danger` clearance.** 39° two passes ago,
+   45.0° one pass ago, **52.6°** now, without moving the token: a one-arc
+   brand is easier to separate from than a two-arc one. What stays on this
+   list is the *kind* of colour `--danger` is — a dark ember amber in light
+   mode rather than a red. Legible and measurably separated, but
+   "destructive" has never been amber in this app and still has not been seen
+   on a screen.
+
+3a. **NEW — dark-mode `--muted` over the worst ambient bloom is 4.65:1.** It
+   clears 4.5, but it is the tightest text pair in the system and it tightened
+   from 5.6:1 when the blooms went coral. The lever is the dark bloom alphas
+   (0.30/0.30/0.24), not the colours.
+
+3b. **NEW — the jam sleeve's three states, none of them seen.** Which of
+   "Start a jam" / "Add to jam" / "In your jam" renders depends on live
+   Firestore state across two devices. The branch logic is `jamOffer()`'s,
+   already shipped and exercised by the Friends panel, but the *card* has only
+   ever been reasoned about. Most likely failure is cosmetic: a long title
+   plus a long friend name in an 84px-column card at 360px.
+
+3c. **NEW — the loading wave's timing is a guess.** 1.15s and a 42 % sliver
+   were chosen to read as "working" without strobing, never watched. The
+   window it fills is seconds long and highly variable (a cold extractor
+   resolve versus a cached one), so it may run many cycles or flash once and
+   vanish. A single flash on a fast resolve is the more likely annoyance; the
+   lever is a short `animation-delay` so it does not appear at all under
+   ~200ms.
 4. **`--glass-strong` at 0.82 / 0.78 alpha.** Sleeve ran 0.93 / 0.92. This is
    the single value trading legibility for the translucency the brief asks
    for, and it is the one to walk back first if text over the tab bar or a
    toast looks washy against busy artwork. The measured ratios above assume
    the panel colour dominates; at 0.78 the content behind it contributes.
 5. **The ambient gradient's strength.** 0.16/0.17/0.13 light, 0.30/0.30/0.24
-   dark, now on coral/magenta/violet rather than violet/azure/cyan. Too weak and the glass has nothing to blur and reverts to a smoked
-   panel; too strong and the app looks like a phone wallpaper.
+   dark, now on the two-stop range and its midpoint. Too weak and the glass
+   has nothing to blur and reverts to a smoked panel; too strong and the app
+   looks like a phone wallpaper. The range is narrower than any palette this
+   has carried before — three blooms within 24° of hue — so the ground may
+   read as one wash rather than three lights.
 6. **`--r-mini: 26px` next to a 999px tab bar.** Reasoned from the progress
    bar's clipping, never seen. The two may not look like they belong.
 7. **Eleven live `backdrop-filter`s on a scrolling screen.** Settings is a
@@ -841,7 +1025,6 @@ Deliberately not done:
   ground the whole material depends on. Status hue split from brand hue at
   real cost (the playing marker moved to `--ok`). One measured accessibility
   failure introduced and fixed in the same pass (the dark-mode focus ring).
-</content>
 - 2026-12-08 — **Aurora, re-grounded on the mark.** A refinement pass, not a
   new system: every Aurora decision stands except where the evidence said
   otherwise. `assets/logo.png` was sampled for the first time and the brand
@@ -912,3 +1095,70 @@ Deliberately not done:
   parsing the stylesheet. Both dark blocks re-verified token-for-token
   identical (26 declarations each, compared programmatically). Type, font
   stack, glass scoping, radii, motion and `prefers-reduced-motion` untouched.
+
+- 2026-12-09 — **the brand becomes a two-stop range, and the knockout
+  inverts.** Four items, one round, on direct owner feedback.
+
+  **Colour.** "the gradient use this #F779AD to #FA5966 use this ranged
+  gradient". Both hexes converted independently here (sRGB → linear → OKLab →
+  OKLCH) and both round-trip exactly: `0.7357 0.1631 355.86` and
+  `0.6816 0.1958 19.39`. This **supersedes the five-stop literal/adapted split
+  from the immediately previous pass outright** — a range is a narrower
+  instruction than a list, so the adapted gradient, the literal-vs-adapted
+  table and the warm-end-collapse note are deleted rather than amended.
+
+  Both stops are *light* (L 0.736 / 0.682), so near-white knockout text
+  measures 2.42 and 3.00:1 and Aurora's "every stop at L ≤ 0.485" rule could
+  not survive contact. Rather than adapt the colours down — which would have
+  thrown away the one thing specified — **`--on-accent` flips to dark ink**
+  (`0.205 0.012 7.62`), measuring 7.10 / 5.72:1 along the sweep. One token's
+  value; every knockout site already read `var(--on-accent)` so not one
+  changed. `--accent` becomes the sweep's midpoint `#fa698c`, which
+  incidentally retires the 2.55:1-on-dark trap the previous pass had to route
+  the focus ring around (6.72:1 now). The neutral trace follows the brand
+  again, 332.1 → 7.62, and **four near-white values that the tighter chroma
+  ceiling at that hue would have clipped were caught and shrunk** — the third
+  consecutive pass to find some.
+
+  The real cost, found by measuring rather than assuming: **a light fill on
+  light glass has a weak boundary.** The selected-tab pill is 2.26–2.81:1
+  against the nav bar in light mode, under WCAG 1.4.11's 3:1 — the exact
+  mirror of the old dark sweep, which was 1.71:1 in *dark*. Fixed with a 1px
+  `inset` rim in `--accent-text` on the four pill surfaces, which is correct
+  in both themes for free because that token is already theme-clamped
+  (7.34 / 5.63:1). **`--danger` and `--ok` did not move and that was
+  recomputed, not carried**: the new single arc leaves 52.6° to danger and
+  130.6° to ok — wider than the 45.0° the five-colour palette forced.
+
+  **A jam sleeve on Home** (`JamHero`): `.featured-hero` plus one modifier,
+  deliberately smaller so the one-full-size-banner rule still holds literally,
+  with an `--ok` eyebrow because live-ness is a report and not a selection.
+  `jamOffer()` is exported from `Friends.tsx` and reused rather than
+  reimplemented — one `export` keyword is the whole change to that file. It
+  renders nothing when no friend is listening, and sits above the rows and
+  above the skeleton because it is the only thing on Home that decays.
+
+  **The friends ball is docked**, on "kinda hovering in weird place": from
+  `--dock-h + 70px` to `+ 10px`, and from `--glass-strong`/`--blur` to the nav
+  bar's own `--glass-nav`/`--blur-deep`, so it reads as the trailing cap of
+  the dock stack rather than disconnected chrome floating beside it. It works
+  because the dock stack's top edge is always exactly `--dock-h`, so it clears
+  JamBar's third pill in every state without `--dock-h` changing. Still not a
+  seventh tab. The toast lane moved to `+ 72px` so a toast cannot swallow its
+  tap.
+
+  **A loading wave**, on "add a loading wave like thin spinner". `state.loading`
+  had existed in the engine since it was written and **no component had ever
+  read it**; a cold extractor resolve showed nothing at all. A 3px indeterminate
+  sliver in the mini player's own progress lane, replacing the determinate fill
+  rather than joining it, plus an overlay on Now Playing's scrub that shifts no
+  layout. It takes `--accent-text` (7.06 / 5.75:1) and not the sweep, which
+  would have been 2.42:1 on that near-white lane. The app's first looping
+  animation, declared as an exception, with a `prefers-reduced-motion`
+  fallback and an `sr-only role="status"` carrying it non-visually.
+
+  Type scale, font stack, glass scoping and radii untouched. Both dark blocks
+  re-verified token-for-token identical (25 declarations each, compared
+  programmatically). **Nothing here was seen in a browser**; the light-brand-on-
+  light-glass look and the dark knockout ink are the two highest-uncertainty
+  calls and are flagged as such in Known gaps.

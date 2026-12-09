@@ -12,6 +12,10 @@ import { Icon, type IconName } from './Icon'
 import { homeRows } from './home'
 import { currentUser, signInWithGoogle } from '../sync/auth'
 import { firebaseConfigured } from '../sync/firebase'
+import { currentJam } from '../sync/jam'
+import { friendsListening } from '../sync/presence'
+import { PillIndicator } from '../components/kibo-ui/pill'
+import { jamOffer } from './Friends'
 import { TrackRow } from './TrackRow'
 import { NEXT_THEME, setTheme, theme, type ThemeMode } from './settings'
 
@@ -188,6 +192,74 @@ function FeaturedHero({ track, onSelect }: { track: Track; onSelect: () => void 
   )
 }
 
+/** THE JAM SLEEVE — the Featured sleeve's grammar, pointed at live social
+ * state instead of at the catalogue.
+ *
+ * Deliberately `.featured-hero` plus one modifier rather than a new card:
+ * the owner asked for "the same kind of card", and the app's one bold-surface
+ * form already exists. `.jam-hero` only narrows the art column and drops the
+ * title to item size, so Home still has exactly one FULL-size banner (the
+ * rule at the catalogue rows below) and this reads as its smaller sibling.
+ *
+ * Its eyebrow is --ok, never the brand sweep. This is the app REPORTING that
+ * someone is live, which is the same distinction that keeps the playing
+ * marker off the gradient — see DESIGN.md, "Status is not brand".
+ *
+ * WHEN IT RENDERS, and the three cases:
+ *   - a friend is listening, no jam        -> "Start a jam" (jamOffer's own
+ *                                             default, not a second copy)
+ *   - a friend is listening, jam is mine   -> "Add to jam", or "In your jam"
+ *                                             once they are already in it
+ *   - nobody listening                     -> NOTHING. Hidden, not an empty
+ *     state, which is what FriendsBall and the Featured row already do. A
+ *     "no friends are listening" card is a dead end that costs a permanent
+ *     slot at the top of Home to say nothing.
+ *
+ * The case this deliberately does not cover is "in a jam, but no friend of
+ * yours is independently listening" — the JamBar is pinned to the dock the
+ * whole time that is true, with the room's faces and its chat in it, so a
+ * second way in on Home would be the same control twice. */
+function JamHero(): JSX.Element | null {
+  const jam = useStore(currentJam)
+  const listening = useStore(friendsListening)
+  const user = useStore(currentUser)
+
+  // Prefer someone actually playing over someone paused — the card's whole
+  // claim is that there is something live to join.
+  const front = listening.find((row) => row.playing && row.title) ?? listening.find((row) => row.title)
+  if (!user || !front) return null
+
+  const offer = jamOffer(jam, user.uid, front.uid)
+  const alreadyIn = jam !== null && jam.members.includes(front.uid)
+
+  return (
+    <div className="featured-hero jam-hero">
+      {front.artworkUrl ? (
+        <img className="featured-hero-art" src={front.artworkUrl} alt="" decoding="async" referrerPolicy="no-referrer" />
+      ) : (
+        <span className="featured-hero-art" aria-hidden="true" />
+      )}
+      <div className="featured-hero-body">
+        <span className="featured-hero-eyebrow jam-hero-eyebrow">
+          <PillIndicator variant="success" pulse />
+          {jam ? `Jamming — ${jam.members.length} here` : 'Listening now'}
+        </span>
+        <h3 className="featured-hero-title">{front.title}</h3>
+        <p className="featured-hero-sub">
+          {front.name || 'A friend'} · {front.artist}
+        </p>
+        {offer ? (
+          <button type="button" className="featured-hero-btn" onClick={offer.run}>
+            {offer.label}
+          </button>
+        ) : alreadyIn ? (
+          <p className="jam-hero-note">In your jam</p>
+        ) : null}
+      </div>
+    </div>
+  )
+}
+
 function Tile({ track, active, onSelect }: { track: Track; active: boolean; onSelect: () => void }): JSX.Element {
   return (
     // `is-playing` underlines the sleeve with a bar of ink — the one pulled
@@ -295,6 +367,12 @@ export function Library({
       ) : null}
 
       {!isOnline ? <div className="banner">Offline — showing what is already on this device.</div> : null}
+
+      {/* Above the rows, and above the skeleton: this is the only thing on
+          Home that DECAYS — a friend stops playing and it is gone — where
+          every shelf below is evergreen. It also does not depend on the
+          catalogue, so it must not wait behind its loading state. */}
+      <JamHero />
 
       {loading ? (
         <HomeSkeleton />

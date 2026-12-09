@@ -121,7 +121,9 @@ their border, and every one of these carries an accessible name.
 **The counter-move is the live bar.** "This track is playing" is *not* the
 brand sweep — it is `--ok`, at hue 150, a third of the colour wheel away. See
 "Status is not brand" below. That distinction cost nothing under Sleeve
-(where there was no brand hue to collide with) and is load-bearing now.
+(where there was no brand hue to collide with), is load-bearing now, and as of
+the literal-palette pass it is the rule that **forced `--danger` off red
+entirely**.
 
 ## Typography
 
@@ -153,19 +155,27 @@ Durations, sizes, counts and clock times stay `tabular-nums lining-nums`.
 
 ### Neutrals
 
-Every neutral tier now carries a trace of the brand hue (300) instead of
-Sleeve's warm-85-light / cool-265-dark split. A grey ramp under a violet
-gradient reads as a grey box with a coloured sticker on it; a ramp that
-shares the gradient's hue reads as one object lit from behind.
+Every neutral tier carries a trace of the brand hue instead of Sleeve's
+warm-85-light / cool-265-dark split. A grey ramp under a coloured gradient
+reads as a grey box with a coloured sticker on it; a ramp that shares the
+gradient's hue reads as one object lit from behind.
+
+That trace is **332.1 — vivid-orchid's hue — and it moved there with the
+palette.** It used to be 300: the midpoint of a brand band that no longer
+exists, and a generic violet. Leaving the whole neutral ramp tinted with the
+exact hue this document spent two passes disavowing, while the brand itself
+went magenta-and-red, would have been the inconsistency rather than the fix.
+Chroma here is 0.004–0.026, so the shift is invisible per-tier and audible
+across a screen.
 
 | Token | Light | Dark |
 |---|---|---|
-| `--bg` | `0.971 0.008 300` | `0.178 0.018 300` |
-| `--surface` | `0.995 0.004 300` | `0.228 0.022 300` |
-| `--surface-2` | `0.935 0.012 300` | `0.288 0.026 300` |
-| `--text` | `0.205 0.012 300` | `0.967 0.006 300` |
-| `--muted` | `0.46 0.016 300` | `0.735 0.016 300` |
-| `--border` | `0.86 0.014 300` | `0.355 0.024 300` |
+| `--bg` | `0.971 0.008 332.1` | `0.178 0.018 332.1` |
+| `--surface` | `0.995 0.0035 332.1` | `0.228 0.022 332.1` |
+| `--surface-2` | `0.935 0.012 332.1` | `0.288 0.026 332.1` |
+| `--text` | `0.205 0.012 332.1` | `0.967 0.006 332.1` |
+| `--muted` | `0.46 0.016 332.1` | `0.735 0.016 332.1` |
+| `--border` | `0.86 0.014 332.1` | `0.355 0.024 332.1` |
 
 Elevation in dark mode is still lightness: 0.178 → 0.228 → 0.288. Nothing is
 pure black or pure white in either theme.
@@ -176,98 +186,158 @@ This is the part most worth understanding before editing anything:
 
 | Token | Value | Used for |
 |---|---|---|
-| `--grad-brand` | 110° sweep, `348 → 326 → 304` | **every fill** you knock type out of |
-| `--accent` | `0.485 0.22 326` flat | the fill's flat fallback (`--color-primary`) |
-| `--accent-text` | `0.45 0.2 326` L / `0.8 0.17 326` D | **every line and every coloured word** |
+| `--grad-brand` | 135° sweep, five stops — **adapted**, see below | **every fill** you knock type out of |
+| `--accent` | `0.485 0.218 332.1` flat | the fill's flat fallback (`--color-primary`) |
+| `--accent-text` | `0.45 0.199 332.1` L / `0.8 0.174 332.1` D | **every line and every coloured word** |
+| `--grad-ambient` | the five brand colours, **literal** | the page ground, behind everything |
 
-#### The band is measured from the mark now — this resolves Aurora's flagged risk
+#### The palette is the owner's own, given by name — this ends the hue question
 
-Aurora's first pass ran `332 → 298 → 254` and `styles.css`'s own header
-claimed that was "the brand violet from `assets/logo.png`". **It was not.**
-Sampling the actual asset — all 1 023 × 1 023 px, every opaque pixel,
-quantised, weighted by frequency and converted to OKLCH — gives this:
+Two passes guessed. The first asserted a violet "from `assets/logo.png`" and
+had never opened the file. The second actually sampled it — all 1 023 × 1 023
+px, quantised, weighted, converted — and derived `348 → 326 → 304`. That was
+honest work and it was in the right neighbourhood on the magenta end, but it
+was wrong on the warm end and it is **moot**, because the owner has now
+supplied their actual, official, named brand palette directly:
 
-| Share of opaque pixels | sRGB | OKLCH |
+| Name | sRGB | OKLCH (recomputed here, sRGB → linear → OKLab → OKLCH) |
 |---|---|---|
-| 9.9 % | `#fa5868` | `0.681 0.197 **18**` |
-| 5.9 % | `#f54586` | `0.661 0.216 **3**` |
-| 5.6 % | `#bb3dbb` | `0.587 0.214 **328**` |
-| 4.5 % | `#a93cc9` | `0.570 0.219 **318**` |
-| 4.2 % | `#c43db4` | `0.597 0.214 **333**` |
-| 4.1 % | `#d63ea6` | `0.618 0.214 **343**` |
+| `--inferno` | `#aa0000` | `0.4634 0.1899 **29.23**` |
+| `--black` | `#000000` | `0 0 0` |
+| `--vivid-orchid` | `#c23db5` | `0.5941 0.2132 **332.10**` |
+| `--red` | `#ff0000` | `0.6280 0.2576 **29.23**` |
+| `--cinnabar` | `#ff3333` | `0.6489 0.2369 **26.96**` |
 
-(The remaining 20 % is the off-white `#fff5ef` ground.) The mark is a
-**coral-through-magenta-into-violet** orb. Its chromatic mass sits at
-**318–343** with rose and coral tails out to **3** and **18**. There is
-nothing at 254 anywhere in it, and nothing at 298 either.
+with their own gradient order, in their own CSS:
+`linear-gradient(135deg, inferno, black, orchid, red, cinnabar)`.
 
-So the old band did not merely sit *adjacent* to the AI-default violet/indigo
-that this document flagged as its highest risk — it rotated off the actual
-logo **in the one direction that lands on it**, and then cited the logo as
-its authority. That is the thing to fix, and it is fixable from evidence
-rather than from taste.
+Every conversion round-trips back to its exact hex. There is nothing left to
+derive and no sampling to defend: **the brand is two arcs** — a red one at
+26.96–29.23 and a magenta one at 332.10 — **plus black**, which is a stop in
+its own right and not a shade of anything.
 
-The sweep is rotated onto the mark's own arc: **`348 → 326 → 304`**, rose
-through magenta into violet-magenta. The midpoint 326 is the mark's densest
-chromatic cluster. What this buys:
+#### Literal vs adapted — the one thing to understand before editing a token
 
-- **Indigo/azure stops being an endpoint and becomes ~50° away.** The band no
-  longer contains a single stop a generic violet-indigo app would also pick.
-- **Two silently-clipped values are fixed.** `oklch(0.485 0.22 254)` resolves
-  to a *negative red channel* and the dark `--accent-text` `oklch(0.8 0.16
-  305)` exceeds max chroma at that lightness (0.126). Both were being clamped
-  by the browser into something nobody chose. Every value in the new band is
-  inside sRGB with margin, verified numerically.
-- **The dark accent gets vivid for free.** At L 0.80, hue 326 affords chroma
-  0.194 where hue 304 affords 0.126. The hue that matches the logo is also
-  the hue that survives a dark theme.
+Aurora's gradient-safety rule, enforced since its first pass: every stop of
+`--grad-brand` must sit at **L ≤ 0.485**, so `--on-accent` (near-white) clears
+4.5:1 at *any* point along the sweep. That is what makes it safe to knock type
+out of a filled gradient — a selected tab pill, "Play now", the friends ball.
 
-What it costs, stated plainly: the warm end moved **16° towards `--danger`**
-(27). `348` leaves 39° of clearance where the old `332` had 55°. That
-clearance is the constraint that stopped the band rotating further onto the
-logo's coral tail at 18 — which would have put "selected" within 9° of
-"failed". The band stops where the status rule says it must.
+Three of the five given colours break it. `inferno` (L 0.463) and `black`
+(L 0) clear it; **`vivid-orchid` (0.594), `red` (0.628) and `cinnabar`
+(0.649) do not.** They are brighter than any knockout-safe fill can be.
 
-#### The ground is the mark, opened out
+So the palette is used two ways, and the token name tells you which:
 
-`--grad-ambient` was the other half of the problem and got the same
-treatment. It ran violet 318 / azure 254 / cyan 200 — so even where the brand
-pill was not on screen, the whole app was lit by the generic sweep, and cyan
-is not in the mark at all. The three blooms now walk the logo's arc top to
-bottom: **coral 22 at the head, magenta 334 at the shoulder, violet 296 at
-the foot.** The app icon and the page it opens are the same gradient at two
-scales — which is the concrete, defensible answer to "where did this colour
-come from" that the first pass did not have.
+| Token | Status | What it holds |
+|---|---|---|
+| `--grad-ambient` | **LITERAL** | the brand colours exactly as given, unmodified |
+| `--grad-brand` | **ADAPTED** | same hues to 2 d.p., same stop order, same 135°; the three bright stops pulled to L 0.485 at ~99 % of the sRGB chroma ceiling. `inferno` and `black` stay literal. |
 
-Coral 22 sits 5° from `--danger` and that is fine *here and nowhere else*: it
-is a 0.16-alpha bloom diffused across a whole viewport behind every surface,
-not a marker anything is read against. The rule is that no **semantic**
-element may share a hue with status, and none does.
+This is stated plainly rather than buried because the owner should be able to
+tell at a glance which token is their exact brand and which is a legibility
+derivative. `--grad-brand` is **not** a 1:1 reproduction and is not claimed to
+be one.
 
-The split is a contrast requirement, not taste. Every stop of the sweep is
-pinned at **L ≤ 0.485** so that `--on-accent` (near-white) clears 4.5:1 on
-*any point along it* — which is what makes a gradient safe to put type on at
-all, and it is why the sweep gets its punch from chroma (0.22–0.27) rather
-than from lightness. But that same dark value is only **2.55:1** against the
-dark page ground, so anything *drawn as a line on the page* — the focus
-ring, the banner rule, the section rule, the jam-chat authorship mark, the
-download ring — must take the theme-clamped `--accent-text` instead.
+```
+--grad-brand: 135deg
+  inferno   #aa0000  oklch(0.4634 0.1899 29.23)    0%   LITERAL
+  black     #000000  oklch(0 0 0)                  25%  LITERAL
+  orchid    ← #c23db5 oklch(0.485 0.218 332.1)     50%  adapted
+  red       ← #ff0000 oklch(0.485 0.198 29.23)     75%  adapted
+  cinnabar  ← #ff3333 oklch(0.485 0.197 26.96)    100%  adapted
+```
 
-The focus ring in dark mode was a real, measured failure found this way and
-fixed; see the Craft layer.
+Knocked-out `--on-accent` measures **7.40 / 20.04 / 6.93 / 6.77 / 6.77:1**
+along those five stops. Floor is 4.5.
 
-### Status is not brand — and it costs something now
+**The warm end collapses, and that is honest rather than hidden.** Adapted red
+(`#b40201`) and adapted cinnabar (`#b40112`) land within a code value or two
+of literal inferno (`#aa0000`): at L 0.485 those three hues are 2.3° apart and
+the source colours differed mostly in *lightness*, which is the exact axis the
+contrast rule spends. The sweep's drama therefore comes from the black stop and
+the magenta one — which is also where it comes from in the owner's own
+gradient.
+
+Two values that would have been **silently clipped by the browser** were caught
+and fixed in the same pass, the way two were in the pass before: `--on-accent`
+inherited chroma 0.012, but max chroma at L 0.985 is 0.0112 at hue 332.1 (it
+was 0.0129 at the old 326), so it drops to 0.010; and the three light glass
+tints at L 0.99–0.993 were carrying chroma 0.010–0.012 against ceilings of
+0.0051–0.0074. Every `oklch()` in the stylesheet is now inside sRGB — verified
+by parsing the file and converting each value to linear sRGB; the only residual
+overflow anywhere is 4×10⁻⁴ on literal white and 7×10⁻⁵ on literal `#ff3333`,
+both of which are exact sRGB corners and are float noise, not clipping.
+
+#### The ground is the brand, literal and unmodified
+
+`--grad-ambient` is where the exact colours live. Three blooms: **cinnabar at
+the head, vivid-orchid at the shoulder, inferno at the foot** — the owner's
+gradient opened out across a viewport. This is the token to read if you want to
+know what the brand actually looks like.
+
+They can be literal precisely because **nothing is ever read against them**: an
+0.13–0.17 alpha bloom diffused behind every surface in the app is a material,
+not a marker. Measured over the composited ground anyway (alpha-composited in
+*gamma-encoded* sRGB, which is what a browser does — compositing in linear
+light overstates these by roughly 2×): `--text` clears 12.9:1 light / 11.9:1
+dark and `--muted` 5.1 / 5.6:1 at the worst bloom.
+
+**Both themes now carry identical bloom colours and differ only in alpha**
+(0.16/0.17/0.13 light, 0.30/0.30/0.24 dark). The previous pass darkened the
+stops for dark mode; with a literal palette that would quietly make dark mode a
+different brand.
+
+### Status is not brand — and the brand just took `--danger`'s hue
 
 | State | Light | Dark |
 |---|---|---|
-| `--danger` (failed, destructive) | `0.47 0.2 27` | `0.68 0.19 27` |
-| `--ok` (online, live, **playing**) | `0.52 0.15 150` | `0.76 0.17 150` |
+| `--danger` (failed, destructive) | `0.47 0.098 **72**` | `0.68 0.14 **72**` |
+| `--ok` (online, live, **playing**) | `0.52 0.142 150` | `0.76 0.17 150` |
 
-Carried from `bridge/DESIGN.md` and from Sleeve: status meaning must never
-read through the same hue as the chrome around it. Under Sleeve this was
-free — there was no brand hue to be confused with. Under Aurora it is the
-constraint that shapes the palette: the brand band is pinned to **250–330**
-precisely so that 27 and 150 stay unmistakably outside it.
+Carried from `bridge/DESIGN.md`, through Sleeve, through every Aurora
+revision: **status meaning must never read through the same hue as the chrome
+around it** — specifically so a filled error state and a filled selected state
+are never confusable. Under Sleeve it was free. Under Aurora it shaped the
+palette. Under the owner's literal palette it is **violated on arrival**:
+`--danger` sat at hue 27, and `inferno` / `red` / `cinnabar` sit at 26.96–29.23.
+Same hue, to within a rounding error. A failed download and a selected tab
+would have been the same red.
+
+The brand is not negotiable, so `--danger` moved. The wheel left exactly one
+opening. The brand occupies two arcs (26.96–29.23 and 332.10) whose gap
+*through zero* is only 54.9° — so rotating `--danger` down into rose puts it
+27° from cinnabar and 28° from orchid, which is worse. The only direction with
+room is **up from red, into ember and amber**:
+
+| Separation | Degrees |
+|---|---|
+| `--danger` 72 ↔ `cinnabar` 26.96 (nearest brand stop) | **45.0** |
+| `--danger` 72 ↔ `inferno` / `red` 29.23 | 42.8 |
+| `--danger` 72 ↔ `vivid-orchid` 332.10 | 99.9 |
+| `--danger` 72 ↔ `--ok` 150 | 78.0 |
+
+**72 is chosen as the smallest hue that clears 45° from the nearest brand
+stop** — the separation this system used when it had room, and nearly double
+the 39° the previous pass had squeezed down to. Further up the wheel buys
+nothing (80 and 90 are no more alarming and head toward yellow) and costs
+distance from `--ok`.
+
+**`--ok` did not need to move, and that was checked rather than assumed.** At
+150 it is 78° from the new `--danger` and 120.8° / 177.9° from the two brand
+arcs — the furthest-separated token in the system. Its chroma dropped
+0.15 → 0.142 for an unrelated reason: 0.15 was outside sRGB at L 0.52 and was
+being clipped. The hue is untouched.
+
+**What it costs, stated plainly: light-mode `--danger` is no longer vivid.**
+4.5:1 on paper forces L ≈ 0.47, and at that lightness no hue between 40 and
+100 is saturated — maximum chroma at hue 72 is 0.101, against 0.199 at hue 29.
+So light `--danger` is `#7c5006`, a dark ember rather than a red alarm (dark
+mode keeps its punch at `#cd8817`). This is a legibility trade, not a meaning
+one: `--danger` is never colour-only in this app — every failure empty state
+pairs it with a `retry` or `friends` glyph, and destructive rows carry their
+own verb. Red would have been better *in isolation*; red that is
+indistinguishable from "selected" is worse than amber that is not.
 
 The practical consequence is that **the playing marker changed hue**. Sleeve
 marked the loaded track with an ink bar, which under Aurora would have
@@ -497,19 +567,24 @@ the one thing Aurora adds that *could* have moved — the ambient gradient —
 is deliberately static, so it needs no fallback.
 
 **Accessibility, measured rather than eyeballed.** Ratios below are computed
-from OKLCH through linear sRGB, not estimated:
+by converting each OKLCH value to linear sRGB and taking relative luminance.
+Where a glass surface is involved, **the alpha composite is done in
+gamma-encoded sRGB** — which is what a browser actually does, and which an
+earlier pass in this system got wrong in linear light, overstating ratios by
+roughly 2×.
 
 | Pair | Ratio | Floor |
 |---|---|---|
-| `--on-accent` on every `--grad-brand` stop | 6.2–7.7:1 | 4.5 |
+| `--on-accent` on the five `--grad-brand` stops | 7.40 / 20.04 / 6.93 / 6.77 / 6.77:1 | 4.5 |
 | `--accent-text` on `--bg`, light / dark | 7.7 / 9.4:1 | 4.5 |
 | `--muted` on `--bg`, light / dark | 6.6 / 8.0:1 | 4.5 |
 | `--text` on `--bg`, light / dark | 16.5 / 17.2:1 | 4.5 |
-| `--danger` on `--bg`, light / dark | 6.8 / 6.0:1 | 4.5 |
+| `--danger` on `--bg`, light / dark | 6.4 / 6.4:1 | 4.5 |
 | `--ok` live bar on `--bg`, light / dark | 4.7 / 9.4:1 | 3.0 |
-| `--text` on `--glass-strong`, light / dark | 17.5 / 12.5:1 | 4.5 |
-| Settings pane label — `--text` on `--glass` over the ground | 15.7 / 13.0:1 | 4.5 |
-| Settings pane value — `--muted` on `--glass` over the ground | 6.3 / 6.1:1 | 4.5 |
+| `--text` over the worst ambient bloom, light / dark | 12.9 / 11.9:1 | 4.5 |
+| `--muted` over the worst ambient bloom, light / dark | 5.1 / 5.6:1 | 4.5 |
+| Settings pane label — `--text` on `--glass` over the ground | 15.8 / 12.0:1 | 4.5 |
+| Settings pane value — `--muted` on `--glass` over the ground | 6.3 / 5.6:1 | 4.5 |
 | Tab label on `--glass-nav` over the ground | 15.7 / 12.7:1 | 4.5 |
 | Tab label on `--glass-nav` over the **worst cover** (black L / white D) | **6.5 / 3.6:1** | 4.5 |
 | …what that replaced (`--muted` on `--glass-strong`, same covers) | 4.6 / 2.9:1 | 4.5 |
@@ -628,15 +703,15 @@ appears when it reports something true.
 
 - **Font** — not Inter; the system stack is a thrice-litigated choice for an
   offline-first PWA. Pass with a declared exception.
-- **Colour** — **upgraded from declared exception to pass.** The previous
-  pass flagged this as its highest risk and defended the band by *asserting*
-  it came from `assets/logo.png`. It did not; the asset was never sampled.
-  It has been now, and the band is rotated onto what the sampling actually
-  says: `348 → 326 → 304`, rose→magenta→violet-magenta, with no stop in the
-  violet/indigo zone at all and the ambient ground moved off azure/cyan onto
-  the same arc. The claim "this is the app's own brand hue" is now a
-  reproducible measurement rather than a story. Pinned dark (L ≤ 0.485),
-  authored in OKLCH, every value verified inside sRGB.
+- **Colour** — **pass, and no longer on anyone's judgement.** Three passes of
+  provenance: asserted from a logo nobody opened, then genuinely sampled from
+  that logo's pixels, and now simply *given* — the owner supplied their named
+  brand colours (`inferno`, `black`, `vivid-orchid`, `red`, `cinnabar`). The
+  ground carries them literally and unmodified; the knockout-text gradient
+  carries a contrast-derived adaptation of them, labelled as such in both this
+  document and the stylesheet. No stop sits in the violet/indigo zone every
+  AI-built app defaults to. Pinned dark (L ≤ 0.485) for the fill, authored in
+  OKLCH, every value in the file verified inside sRGB by parsing it.
 - **Gradients** — three: the brand sweep (a fill, carrying state), the
   ambient ground (the material the design is made of), and the skeleton
   sheen (motion reporting loading). The two purely decorative gradients
@@ -685,11 +760,14 @@ visual calls, in order:
    substantially quieter. If it reads as *too* quiet on a screen that is
    nothing but section headers and cards, `h2.t-label` is one rule to revert.
 
-3. **NEW — `--danger` clearance narrowed from 55° to 39°.** Rotating the band
-   onto the logo moved its warm end towards red. A rose `--grad-brand` pill
-   and a red "failed" label are still different colours and the sweep is
-   almost never read as its endpoint alone, but 39° is the tightest this
-   system has ever run and it is the first thing to check in a real window.
+3. **RESOLVED, then replaced — `--danger` clearance.** The previous pass had
+   narrowed it to 39° and flagged it. The literal palette destroyed it
+   outright (brand and `--danger` landed on the same hue), and the fix took it
+   to **45.0°** — wider than this system has run since Sleeve. What replaces
+   it on this list is the *kind* of colour `--danger` now is: a dark ember
+   amber in light mode rather than a red. Legible and measurably separated,
+   but "destructive" has never been amber in this app before and it has not
+   been seen on a screen.
 4. **`--glass-strong` at 0.82 / 0.78 alpha.** Sleeve ran 0.93 / 0.92. This is
    the single value trading legibility for the translucency the brief asks
    for, and it is the one to walk back first if text over the tab bar or a
@@ -800,3 +878,37 @@ Deliberately not done:
   are untouched and the rule still stands for them. One `.settings` wrapper
   div is the entire markup change, so every press state from the previous pass
   survives. No token colour values, radii, type or motion changed.
+
+- 2026-12-09 — **the palette is the owner's own, by name.** A colour-only
+  correction on "i didnt like the color scheme", with the official brand
+  values supplied directly: `inferno #aa0000`, `black #000000`,
+  `vivid-orchid #c23db5`, `red #ff0000`, `cinnabar #ff3333`, in their own
+  `135deg` order. This **supersedes the previous pass's pixel-sampled
+  `348 → 326 → 304` outright** — that derivation was honest but it is moot
+  next to named colours, and the two were not blended.
+
+  Three of the five are too light to sit under knocked-out white, so the
+  palette splits by job and the split is labelled rather than hidden:
+  `--grad-ambient` carries the five colours **literally and unmodified**
+  (nothing is read against a diffused bloom), while `--grad-brand` carries an
+  **adaptation** — same hues to 2 d.p., same stop order, same 135° — with
+  orchid, red and cinnabar pulled to L 0.485 at ~99 % of the sRGB chroma
+  ceiling. `inferno` and `black` are literal in both. `--on-accent` measures
+  6.77–20.04:1 across the five stops.
+
+  `--danger` **moved 27 → 72**, forced: the brand's red arc (26.96–29.23) is
+  the hue `--danger` had occupied since the bridge, which would have made a
+  filled "failed" and a filled "selected" the same colour. 72 is the smallest
+  hue clearing 45° from the nearest brand stop; the cost is that light-mode
+  `--danger` is a dark ember rather than a red. `--ok` stayed at 150 (78° off
+  the new danger, 120.8/177.9° off the brand) — verified, not assumed.
+
+  Everything else is mechanical consistency: the neutral ramp's hue trace
+  300 → 332.1 (the old 300 was the midpoint of a band that no longer exists,
+  and a generic violet), the glass tints and hue-matched shadows with it.
+  Four silently-clipped values caught and fixed — `--on-accent`'s chroma, the
+  three light glass tints at L 0.99+, the `0.2 0.12` dark glass shadow and
+  `--ok`'s 0.15 — leaving every `oklch()` in the file inside sRGB, verified by
+  parsing the stylesheet. Both dark blocks re-verified token-for-token
+  identical (26 declarations each, compared programmatically). Type, font
+  stack, glass scoping, radii, motion and `prefers-reduced-motion` untouched.

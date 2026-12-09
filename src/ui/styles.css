@@ -13,9 +13,10 @@
      AppleTokens.Motion          -> SwiftUI .smooth / .snappy / .fade
 
    Convx's accent is a themeable slot (LocalAccentColor, DefaultThemeColor):
-   the neutrals are fixed and only the accent moves. Ours is sampled from
-   assets/logo.png for real (see "the accent" below) instead of Convx's own
-   #FA2D48 — rose through magenta into violet-magenta, H 348 -> 326 -> 304.
+   the neutrals are fixed and only the accent moves. Ours is the owner's own
+   named brand palette, supplied directly (see "the accent" below) instead of
+   Convx's own #FA2D48: inferno #aa0000, black, vivid-orchid #c23db5,
+   red #ff0000, cinnabar #ff3333 — H 29.23 / 332.10 / 26.96.
    ========================================================================= */
 
 /* =========================================================================
@@ -126,98 +127,140 @@
      Still warm in light / cool in dark for the same reason as before (warm
      cover art must not look dirty), but every tier now carries a trace of
      the brand hue so the neutrals and the gradient belong to one family
-     instead of being a grey box with a coloured sticker on it. */
-  --bg: oklch(0.971 0.008 300); /* page ground — paper with a violet cast */
-  --surface: oklch(0.995 0.004 300); /* the card */
-  --surface-2: oklch(0.935 0.012 300);
-  --surface-3: oklch(0.955 0.008 300);
-  --text: oklch(0.205 0.012 300); /* ink, not #000 */
-  --muted: oklch(0.46 0.016 300); /* 4.6:1 on --bg */
-  --faint: oklch(0.545 0.014 300); /* non-text only: disabled glyphs */
-  --border: oklch(0.86 0.014 300); /* hairline rule */
-  --fill: oklch(0.205 0.012 300 / 0.09);
-  --fill-2: oklch(0.205 0.012 300 / 0.06);
-  --fill-3: oklch(0.205 0.012 300 / 0.045);
+     instead of being a grey box with a coloured sticker on it.
+
+     That trace moved 300 -> 332.1 with the palette. 300 was the midpoint of a
+     brand band that no longer exists, and it is a generic violet — exactly
+     the hue this system spent two passes disavowing — so leaving the whole
+     neutral ramp tinted with it while the brand went magenta/red would have
+     been the inconsistency, not the fix. Chroma here is 0.004–0.026: the
+     shift is invisible per-tier and audible across a screen. */
+  --bg: oklch(0.971 0.008 332.1); /* page ground — paper with an orchid cast */
+  --surface: oklch(0.995 0.0035 332.1); /* the card */
+  --surface-2: oklch(0.935 0.012 332.1);
+  --surface-3: oklch(0.955 0.008 332.1);
+  --text: oklch(0.205 0.012 332.1); /* ink, not #000 */
+  --muted: oklch(0.46 0.016 332.1); /* 4.6:1 on --bg */
+  --faint: oklch(0.545 0.014 332.1); /* non-text only: disabled glyphs */
+  --border: oklch(0.86 0.014 332.1); /* hairline rule */
+  --fill: oklch(0.205 0.012 332.1 / 0.09);
+  --fill-2: oklch(0.205 0.012 332.1 / 0.06);
+  --fill-3: oklch(0.205 0.012 332.1 / 0.045);
 
   /* -- semantic status ---------------------------------------------------
      Carried over from Sleeve and from bridge/DESIGN.md, and it costs more to
      honour now that the chrome IS coloured: status must never read through
-     the same hue as the chrome around it. The brand band is 304–348; these
-     two sit at 27 and 150, which keeps --danger a clear 39 degrees off the
-     warm end of the sweep and --ok most of the wheel away from all of it.
-     (The band was 250–330 under Aurora's first pass; rotating it onto the
-     logo's measured arc moved the warm end 16 degrees TOWARDS --danger, so
-     that clearance is what stopped the band rotating further.) --ok doubles as the LIVE/PLAYING marker (see .row.is-playing),
-     which is a status, not a selection. */
-  --danger: oklch(0.47 0.2 27); /* failed, destructive — 4.7:1 on paper */
-  --ok: oklch(0.52 0.15 150); /* online, live, playing */
+     the same hue as the chrome around it.
+
+     --danger MOVED, 27 -> 72, and it was forced to. The owner supplied their
+     literal brand palette and three of its five colours (inferno, red,
+     cinnabar) sit at H 27.0–29.2 — the exact hue --danger had occupied since
+     the bridge. A filled "failed" and a filled "selected" would have been the
+     same colour. The brand now occupies two arcs (26.96–29.23 and 332.10),
+     which leaves exactly one opening on the wheel for an alarming hue:
+     upward from red into ember/amber. 72 is 45.0 degrees off the nearest
+     brand stop (cinnabar 26.96), 42.8 off inferno/red, ~100 off orchid and
+     78 off --ok. Amber is the one non-calm hue the brand left standing.
+     Cost, stated: at L 0.47 (the lightness 4.5:1 on paper demands) no hue in
+     40–100 is vivid — it reads as a dark ember rather than a red alarm.
+     --danger is never colour-only (every failure empty state pairs it with a
+     glyph) so this is a legibility trade, not a meaning one.
+
+     --ok did NOT need to move: 150 is 78 degrees from the new --danger and
+     120.8 / 177.9 from the two brand arcs. It doubles as the LIVE/PLAYING
+     marker (see .row.is-playing), which is a status, not a selection. */
+  --danger: oklch(0.47 0.098 72); /* failed, destructive — 6.4:1 on paper */
+  --ok: oklch(0.52 0.142 150); /* online, live, playing */
 
   /* -- the accent --------------------------------------------------------
      Sleeve made --accent literally var(--text) — no hue at all. It is a hue
      again, and more than that: the primary form of the accent is a GRADIENT,
      because "a solid brand fill" is the thing the owner called old.
 
-     THE BAND IS NOW MEASURED FROM THE MARK, NOT ASSUMED. Aurora's first pass
-     ran 332 -> 298 -> 254 and this file's header claimed that was "the brand
-     violet from assets/logo.png". It was not: sampling the actual asset
-     (1023x1023, every opaque pixel, clustered and converted to OKLCH) gives a
-     chromatic mass at H = 318, 328, 333, 343 with rose and coral tails out to
-     H = 3 and H = 18. There is NOTHING at 254 anywhere in the mark. The old
-     band rotated off the logo in the one direction that lands on violet/azure
-     — the exact hue every AI-built app defaults to, which Sleeve's own
-     slop-audit had already called out by name.
+     THE PALETTE IS THE OWNER'S OWN, GIVEN BY NAME. Two previous passes
+     guessed at it: the first asserted a violet "from assets/logo.png" that
+     was never sampled, the second sampled the PNG's pixels and derived
+     348 -> 326 -> 304. Both are superseded. The owner supplied the official
+     brand colours directly, so there is nothing left to infer:
 
-     So the sweep is rotated onto the mark's real arc: 348 -> 326 -> 304,
-     rose through magenta into violet-magenta. The midpoint 326 is the mark's
-     own densest chromatic cluster. Indigo/azure is now ~50 degrees away
-     instead of being an endpoint, and the warm end stops 39 degrees short of
-     --danger (27) so "selected" and "failed" stay different colours.
+       --inferno       #aa0000  oklch(0.4634 0.1899 29.23)
+       --black         #000000  oklch(0      0      0    )
+       --vivid-orchid  #c23db5  oklch(0.5941 0.2132 332.10)
+       --red           #ff0000  oklch(0.6280 0.2576 29.23)
+       --cinnabar      #ff3333  oklch(0.6489 0.2369 26.96)
 
-     Two of the old values were also out of sRGB and were being silently
-     clipped by the browser: oklch(0.485 0.22 254) resolves to a negative red
-     channel, and the dark --accent-text oklch(0.8 0.16 305) exceeds max
-     chroma at that lightness (0.126). Every value in the new band is inside
-     the gamut with margin — at L 0.8 hue 326 affords chroma 0.194, which is
-     why the dark accent can be vivid at all.
+     and their own gradient order is
+       linear-gradient(135deg, inferno, black, orchid, red, cinnabar).
 
-     Every stop is pinned at L <= 0.485 so that --on-accent (near-white)
-     clears 4.5:1 on top of ANY point along the sweep, which is what makes a
-     gradient safe to knock type out of. Chroma is pushed hard instead —
-     that is where the candy comes from, not lightness.
-     Measured: 7.0 / 7.8 / 7.0:1 along the three stops.
+     (Hex -> OKLCH recomputed here through sRGB -> linear -> OKLab -> OKLCH;
+     every one round-trips back to its exact hex.)
+
+     LITERAL vs ADAPTED — this is the one thing to understand before editing.
+     The rule this file has enforced since Aurora: every stop you knock
+     near-white type out of must sit at L <= 0.485, or --on-accent drops under
+     4.5:1 somewhere along the sweep. inferno (L 0.463) and black (L 0) clear
+     that. orchid (0.594), red (0.628) and cinnabar (0.649) do not — they are
+     brighter than any knockout-safe fill can be.
+
+     So the palette is used two ways, and the token tells you which:
+
+       --grad-ambient  LITERAL. The five colours exactly as given, because the
+                       ground is diffuse decoration behind glass and nothing
+                       is ever read against it directly.
+       --grad-brand    ADAPTED. Same hues to two decimals, same stop ORDER,
+                       same 135deg; the three bright stops are pulled down to
+                       L 0.485 and pushed to ~99% of the sRGB chroma ceiling
+                       at that lightness. It is NOT a 1:1 reproduction of the
+                       brand colours and is not claimed to be. inferno and
+                       black ARE literal, untouched.
+
+     The warm end collapses — adapted red (#b40201) and cinnabar (#b40112)
+     land near literal inferno (#aa0000) — which is honest: at L 0.485 those
+     three hues are 2.3 degrees apart and the source colours already differed
+     mostly in lightness. The sweep's drama comes from the black stop and the
+     magenta one, which is also true of the owner's own gradient.
 
      --accent stays a flat colour for the places a gradient cannot go: a 2px
-     rule, a border, an outline, an SVG stroke.
-     --accent-text is the theme-clamped text/glyph value (its original job,
-     back from the dead). */
-  --accent: oklch(0.485 0.22 326);
-  --accent-text: oklch(0.45 0.2 326); /* 7.7:1 on --bg */
-  --on-accent: oklch(0.985 0.012 326);
+     rule, a border, an outline, an SVG stroke. It takes orchid's hue, the
+     only stop that is distinctively THIS brand rather than "red".
+     --accent-text is the theme-clamped text/glyph value: --accent at L 0.485
+     is 2.55:1 on the dark ground, so anything drawn as a LINE takes this
+     instead. Both are in-gamut with margin (at L 0.45 / 0.80, hue 332.1
+     affords chroma 0.203 / 0.179).
+
+     --on-accent dropped 0.012 -> 0.010 chroma: max chroma at L 0.985 is
+     0.0112 at hue 332.1 (it was 0.0129 at the old 326), so the inherited
+     value would have been silently clipped by the browser. */
+  --accent: oklch(0.485 0.218 332.1);
+  --accent-text: oklch(0.45 0.199 332.1); /* 7.7:1 on --bg */
+  --on-accent: oklch(0.985 0.01 332.1);
   --grad-brand: linear-gradient(
-    110deg,
-    oklch(0.48 0.195 348) 0%,
-    oklch(0.455 0.205 326) 52%,
-    oklch(0.485 0.245 304) 100%
+    135deg,
+    /* inferno — LITERAL #aa0000 */ oklch(0.4634 0.1899 29.23) 0%,
+    /* black — LITERAL #000000 */ oklch(0 0 0) 25%,
+    /* orchid — ADAPTED from #c23db5 */ oklch(0.485 0.218 332.1) 50%,
+    /* red — ADAPTED from #ff0000 */ oklch(0.485 0.198 29.23) 75%,
+    /* cinnabar — ADAPTED from #ff3333 */ oklch(0.485 0.197 26.96) 100%
   );
-  /* The same sweep at display weight, for the one surface that is pure
-     decoration behind content rather than a thing you knock type out of. */
-  /* THE GROUND IS THE MARK, OPENED OUT. Three blooms that walk the logo's own
-     arc from top to bottom — coral at the head, magenta at the shoulder,
-     violet at the foot — so the app icon and the page it opens are the same
-     gradient at two scales. The previous violet/azure/cyan ground was the
-     half of the system that made Aurora read as generic even where the brand
-     pill did not; cyan 200 is not in the mark at all.
+  /* THE GROUND IS THE BRAND, LITERAL AND UNMODIFIED. Three blooms, each one
+     an exact brand colour: cinnabar at the head, vivid-orchid at the
+     shoulder, inferno at the foot — the owner's gradient opened out across a
+     viewport. This is the token to read if you want to know what the brand
+     actually looks like; --grad-brand is the adapted one.
 
-     Coral 22 sits near --danger (27) and that is fine HERE and nowhere else:
-     this is a 0.16-alpha bloom diffused across a whole viewport behind every
-     surface, not a marker anything has to be read against. The rule it must
-     not break is that no *semantic* element shares a hue with status, and
-     none does. */
-  --grad-ambient: radial-gradient(90ch 60ch at 8% -10%, oklch(0.66 0.2 22 / 0.16), transparent 60%),
-    radial-gradient(80ch 60ch at 105% 8%, oklch(0.62 0.22 334 / 0.17), transparent 58%),
-    radial-gradient(70ch 50ch at 50% 108%, oklch(0.6 0.21 296 / 0.13), transparent 62%);
+     They can be literal precisely because nothing is read against them: an
+     0.13–0.17 alpha bloom diffused behind every surface in the app is not a
+     marker. Measured over the composited ground anyway: --text clears 12.9:1
+     and --muted 5.1:1 at the darkest bloom (dark theme: 11.9 / 5.6:1).
 
-  --skeleton: oklch(0.205 0.012 300 / 0.07);
+     Identical colours in both themes now — only the alpha changes. The
+     previous pass darkened the stops for dark mode; with a literal palette
+     that would quietly make dark mode a different brand. */
+  --grad-ambient: radial-gradient(90ch 60ch at 8% -10%, oklch(0.6489 0.2369 26.96 / 0.16), transparent 60%),
+    radial-gradient(80ch 60ch at 105% 8%, oklch(0.5941 0.2132 332.1 / 0.17), transparent 58%),
+    radial-gradient(70ch 50ch at 50% 108%, oklch(0.4634 0.1899 29.23 / 0.13), transparent 62%);
+
+  --skeleton: oklch(0.205 0.012 332.1 / 0.07);
   color-scheme: light dark;
 
   /* -- metrics (ConvxDesignTokens.Metrics) -------------------------------- */
@@ -304,8 +347,8 @@
      token, not a theme pair: the frost is identical in both themes (only the
      tint behind it changes), exactly as --blur already is. */
   --blur-deep: saturate(200%) blur(34px);
-  --glass: oklch(0.99 0.012 326 / 0.62);
-  --glass-strong: oklch(0.993 0.01 326 / 0.82);
+  --glass: oklch(0.99 0.0073 332.1 / 0.62);
+  --glass-strong: oklch(0.993 0.005 332.1 / 0.82);
   /* The TAB BAR's own tint, and the one place in the system that needs a
      third one. Every other glass surface has either the page ground behind
      it (Settings) or a scrim (sheets); the dock is the only surface arbitrary
@@ -317,15 +360,15 @@
      numbers are still far thinner than the --glass-strong (0.82 / 0.78) the
      bar carried before, which is the point. See the measured table in
      DESIGN.md. */
-  --glass-nav: oklch(0.99 0.012 326 / 0.62);
+  --glass-nav: oklch(0.99 0.0073 332.1 / 0.62);
   /* The highlight tone: the glass rim above, and the skeleton sheen. */
   --glass-hi: oklch(1 0 0 / 0.55);
-  --glass-shadow: 0 2px 10px oklch(0.4 0.17 326 / 0.1), 0 14px 38px oklch(0.4 0.17 326 / 0.12),
+  --glass-shadow: 0 2px 10px oklch(0.4 0.17 332.1 / 0.1), 0 14px 38px oklch(0.4 0.17 332.1 / 0.12),
     inset 0 1px 0 var(--glass-hi);
   /* A white rim is invisible on light glass sitting on a light ground, so the
      light edge is a tinted one and only the DARK theme gets the white rim. */
-  --glass-border: oklch(0.55 0.14 326 / 0.2);
-  --puck: oklch(0.205 0.012 300 / 0.1);
+  --glass-border: oklch(0.55 0.14 332.1 / 0.2);
+  --puck: oklch(0.205 0.012 332.1 / 0.1);
   /* The row-subtitle colour. Was iOS systemGray (#8e8e93) in both themes,
      which is 2.9:1 on a light ground — a real contrast failure, not a style
      choice. Tied to --muted now so it passes in both. */
@@ -352,7 +395,7 @@
    same tokens, just reachable from both directions. */
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme='light']) {
-    /* AURORA, dark: the same violet-cast ramp as light, inverted. Elevation
+    /* AURORA, dark: the same orchid-cast ramp as light, inverted. Elevation
        is lightness, as it should be in dark mode: 0.178 -> 0.228 -> 0.288.
        Nothing is pure black and nothing is pure white.
 
@@ -362,39 +405,39 @@
        true on both grounds — giving dark its own brighter copy would either
        break that or make the two themes disagree about what the brand is.
        Only the values that genuinely must differ are restated. */
-    --bg: oklch(0.178 0.018 300);
-    --surface: oklch(0.228 0.022 300);
-    --surface-2: oklch(0.288 0.026 300);
-    --surface-3: oklch(0.202 0.02 300);
-    --text: oklch(0.967 0.006 300); /* off-white */
-    --muted: oklch(0.735 0.016 300); /* 7.1:1 on --bg */
-    --faint: oklch(0.545 0.016 300);
-    --border: oklch(0.355 0.024 300);
-    --fill: oklch(0.967 0.006 300 / 0.12);
-    --fill-2: oklch(0.967 0.006 300 / 0.085);
-    --fill-3: oklch(0.967 0.006 300 / 0.06);
+    --bg: oklch(0.178 0.018 332.1);
+    --surface: oklch(0.228 0.022 332.1);
+    --surface-2: oklch(0.288 0.026 332.1);
+    --surface-3: oklch(0.202 0.02 332.1);
+    --text: oklch(0.967 0.006 332.1); /* off-white */
+    --muted: oklch(0.735 0.016 332.1); /* 7.1:1 on --bg */
+    --faint: oklch(0.545 0.016 332.1);
+    --border: oklch(0.355 0.024 332.1);
+    --fill: oklch(0.967 0.006 332.1 / 0.12);
+    --fill-2: oklch(0.967 0.006 332.1 / 0.085);
+    --fill-3: oklch(0.967 0.006 332.1 / 0.06);
 
-    --danger: oklch(0.68 0.19 27);
+    --danger: oklch(0.68 0.14 72);
     --ok: oklch(0.76 0.17 150);
 
-    --accent-text: oklch(0.8 0.17 326); /* 9.4:1 on --bg */
+    --accent-text: oklch(0.8 0.174 332.1); /* 9.4:1 on --bg */
     /* a dark ground swallows the light theme's wash, so it runs hotter */
-    --grad-ambient: radial-gradient(90ch 60ch at 8% -10%, oklch(0.55 0.21 22 / 0.3), transparent 62%),
-      radial-gradient(80ch 60ch at 105% 8%, oklch(0.52 0.22 334 / 0.3), transparent 60%),
-      radial-gradient(70ch 50ch at 50% 108%, oklch(0.5 0.22 296 / 0.24), transparent 64%);
+    --grad-ambient: radial-gradient(90ch 60ch at 8% -10%, oklch(0.6489 0.2369 26.96 / 0.3), transparent 62%),
+      radial-gradient(80ch 60ch at 105% 8%, oklch(0.5941 0.2132 332.1 / 0.3), transparent 60%),
+      radial-gradient(70ch 50ch at 50% 108%, oklch(0.4634 0.1899 29.23 / 0.24), transparent 64%);
 
-    --skeleton: oklch(0.967 0.006 300 / 0.09);
+    --skeleton: oklch(0.967 0.006 332.1 / 0.09);
     --blur: saturate(185%) blur(24px);
     /* Dark glass lifts toward white rather than simply thinning, or it
        disappears into the ground it sits on — and it lifts with a little
        chroma so the saturation boost has something of its own to work on. */
-    --glass: oklch(0.32 0.04 300 / 0.5);
+    --glass: oklch(0.32 0.04 332.1 / 0.5);
     /* see --glass-nav in :root: the dock is the one glass surface with
        album art behind it, and dark glass needs more body than light does */
-    --glass-nav: oklch(0.32 0.04 300 / 0.62);
-    --glass-strong: oklch(0.3 0.042 300 / 0.78);
+    --glass-nav: oklch(0.32 0.04 332.1 / 0.62);
+    --glass-strong: oklch(0.3 0.042 332.1 / 0.78);
     --glass-hi: oklch(1 0 0 / 0.18);
-    --glass-shadow: 0 2px 10px oklch(0 0 0 / 0.5), 0 16px 42px oklch(0.2 0.12 326 / 0.45),
+    --glass-shadow: 0 2px 10px oklch(0 0 0 / 0.5), 0 16px 42px oklch(0.2 0.089 332.1 / 0.45),
       inset 0 1px 0 var(--glass-hi);
     --glass-border: oklch(1 0 0 / 0.14);
     --puck: oklch(1 0 0 / 0.1);
@@ -406,30 +449,30 @@
 /* Repeated verbatim so an explicit dark override wins even when the OS is in
    light mode. Keep in lockstep with the block above. */
 :root[data-theme='dark'] {
-  --bg: oklch(0.178 0.018 300);
-  --surface: oklch(0.228 0.022 300);
-  --surface-2: oklch(0.288 0.026 300);
-  --surface-3: oklch(0.202 0.02 300);
-  --text: oklch(0.967 0.006 300);
-  --muted: oklch(0.735 0.016 300);
-  --faint: oklch(0.545 0.016 300);
-  --border: oklch(0.355 0.024 300);
-  --fill: oklch(0.967 0.006 300 / 0.12);
-  --fill-2: oklch(0.967 0.006 300 / 0.085);
-  --fill-3: oklch(0.967 0.006 300 / 0.06);
-  --danger: oklch(0.68 0.19 27);
+  --bg: oklch(0.178 0.018 332.1);
+  --surface: oklch(0.228 0.022 332.1);
+  --surface-2: oklch(0.288 0.026 332.1);
+  --surface-3: oklch(0.202 0.02 332.1);
+  --text: oklch(0.967 0.006 332.1);
+  --muted: oklch(0.735 0.016 332.1);
+  --faint: oklch(0.545 0.016 332.1);
+  --border: oklch(0.355 0.024 332.1);
+  --fill: oklch(0.967 0.006 332.1 / 0.12);
+  --fill-2: oklch(0.967 0.006 332.1 / 0.085);
+  --fill-3: oklch(0.967 0.006 332.1 / 0.06);
+  --danger: oklch(0.68 0.14 72);
   --ok: oklch(0.76 0.17 150);
-  --accent-text: oklch(0.8 0.17 326);
-  --grad-ambient: radial-gradient(90ch 60ch at 8% -10%, oklch(0.55 0.21 22 / 0.3), transparent 62%),
-    radial-gradient(80ch 60ch at 105% 8%, oklch(0.52 0.22 334 / 0.3), transparent 60%),
-    radial-gradient(70ch 50ch at 50% 108%, oklch(0.5 0.22 296 / 0.24), transparent 64%);
-  --skeleton: oklch(0.967 0.006 300 / 0.09);
+  --accent-text: oklch(0.8 0.174 332.1);
+  --grad-ambient: radial-gradient(90ch 60ch at 8% -10%, oklch(0.6489 0.2369 26.96 / 0.3), transparent 62%),
+    radial-gradient(80ch 60ch at 105% 8%, oklch(0.5941 0.2132 332.1 / 0.3), transparent 60%),
+    radial-gradient(70ch 50ch at 50% 108%, oklch(0.4634 0.1899 29.23 / 0.24), transparent 64%);
+  --skeleton: oklch(0.967 0.006 332.1 / 0.09);
   --blur: saturate(185%) blur(24px);
-  --glass: oklch(0.32 0.04 300 / 0.5);
-  --glass-nav: oklch(0.32 0.04 300 / 0.62);
-  --glass-strong: oklch(0.3 0.042 300 / 0.78);
+  --glass: oklch(0.32 0.04 332.1 / 0.5);
+  --glass-nav: oklch(0.32 0.04 332.1 / 0.62);
+  --glass-strong: oklch(0.3 0.042 332.1 / 0.78);
   --glass-hi: oklch(1 0 0 / 0.18);
-  --glass-shadow: 0 2px 10px oklch(0 0 0 / 0.5), 0 16px 42px oklch(0.2 0.12 326 / 0.45),
+  --glass-shadow: 0 2px 10px oklch(0 0 0 / 0.5), 0 16px 42px oklch(0.2 0.089 332.1 / 0.45),
     inset 0 1px 0 var(--glass-hi);
   --glass-border: oklch(1 0 0 / 0.14);
   --puck: oklch(1 0 0 / 0.1);
@@ -1049,7 +1092,7 @@ h2.t-label {
   background: var(--grad-brand);
   color: var(--on-accent);
   font-weight: 700;
-  box-shadow: 0 2px 10px oklch(0.48 0.22 326 / 0.45);
+  box-shadow: 0 2px 10px oklch(0.485 0.218 332.1 / 0.45);
 }
 
 /* ------------------------------------------------------------- lists --- */
@@ -1273,7 +1316,7 @@ h2.t-label {
   background: var(--grad-brand);
   border-color: transparent;
   color: var(--on-accent);
-  box-shadow: 0 2px 10px oklch(0.48 0.22 326 / 0.4);
+  box-shadow: 0 2px 10px oklch(0.485 0.218 332.1 / 0.4);
 }
 
 /* ------------------------------------------------- home tile carousel --- */
@@ -1409,7 +1452,7 @@ h2.t-label {
 .featured-hero-btn {
   align-self: flex-start;
   background: var(--grad-brand);
-  box-shadow: 0 4px 14px oklch(0.48 0.22 326 / 0.42);
+  box-shadow: 0 4px 14px oklch(0.485 0.218 332.1 / 0.42);
   color: var(--on-accent);
   font-weight: 700;
   font-size: var(--fs-meta);
@@ -1836,7 +1879,7 @@ button.card:active .card-row {
   background: var(--grad-brand);
   border-color: transparent;
   color: var(--on-accent);
-  box-shadow: 0 6px 20px oklch(0.48 0.22 326 / 0.5);
+  box-shadow: 0 6px 20px oklch(0.485 0.218 332.1 / 0.5);
 }
 
 /* the friend's photo fills the ball, clipped to the circle */
@@ -2927,7 +2970,7 @@ button.card-row:disabled {
      follow — a coloured object casts a coloured shadow, and neutral black
      over a violet-magenta ground reads as dirt rather than as dimming.
      Same scrim weight, tinted into the brand hue. */
-  background: oklch(0.18 0.06 326 / 0.42);
+  background: oklch(0.18 0.06 332.1 / 0.42);
   animation: sheet-fade 0.15s ease-out;
 }
 

@@ -4,9 +4,11 @@ Needs no yt-dlp and no network — resolve() imports yt-dlp lazily for this reas
 """
 
 import inspect
+import os
+import tempfile
 
 import server
-from server import CLIENT_CHAINS, chunks, cookies_state, expiry_of, parse_range, resolve, ExtractorHandler
+from server import CLIENT_CHAINS, cookies_state, expiry_of, prune_player_cache, resolve, warm_yt_dlp, ExtractorHandler
 
 # The POT provider must be wired in, or every resolve from a datacenter IP
 # hits YouTube's bot-check with nothing to get past it.
@@ -30,24 +32,43 @@ server.COOKIES_FILE = f"{__file__}.nope"
 assert server.cookies_state() == "missing"
 server.COOKIES_FILE = ""
 
-# A Range the app sent is honoured and clamped to the file.
-assert parse_range("bytes=0-4095", 3216302) == (0, 4095, True)
-assert parse_range("bytes=100-", 1000) == (100, 999, True)
-assert parse_range("bytes=0-99999", 1000) == (0, 999, True)
+# The Range the app sent is forwarded to googlevideo and its response streamed
+# straight back. Re-requesting the bytes past the first MiB as separate ranged
+# GETs was measured slower than one open-ended read, so nothing here may
+# re-open the media URL once it has a response in hand.
+_body = inspect.getsource(ExtractorHandler.do_GET)
+assert _body.count("urlopen") == 1
 
-# No Range, or one we will not serve, means the whole file as a plain 200.
-assert parse_range(None, 1000) == (0, 999, False)
-assert parse_range("bytes=-500", 1000) == (0, 999, False)  # suffix range
-assert parse_range("bytes=2000-", 1000) == (0, 999, False)  # past the end
-assert parse_range("rubbish", 1000) == (0, 999, False)
+# The 4.2s-per-resolve preprocessed-player cache must stay switched on. yt-dlp
+# ships it off, so this is the whole reason a warm resolve is ~5s and not ~9s.
+assert "_ENABLE_PREPROCESSED_PLAYER_CACHE = True" in inspect.getsource(warm_yt_dlp)
+# ...and resolve() has to warm it before building a YoutubeDL, or the first
+# request after a boot that beats the warm-up thread writes no cache entry.
+assert "warm_yt_dlp()" in inspect.getsource(resolve)
 
-# Chunks cover the window exactly, with no gap and no overlap.
-assert chunks(0, 9, size=4) == [(0, 3), (4, 7), (8, 9)]
-assert chunks(5, 5, size=4) == [(5, 5)]
-window = chunks(0, 4250166)
-assert window[0][0] == 0 and window[-1][1] == 4250166
-assert all(b[0] == a[1] + 1 for a, b in zip(window, window[1:]))
-assert sum(end - at + 1 for at, end in window) == 4250167
+# Pruning keeps the newest player, because entries are ~4MB each and YouTube
+# rotates its player every few days.
+with tempfile.TemporaryDirectory() as _dir:
+    def _entry(name, when):
+        path = os.path.join(_dir, name)
+        with open(path, "w") as f:
+            f.write("x")
+        os.utime(path, (when, when))
+        return path
+
+    prune_player_cache(_dir, "v1")  # records which versions own what follows
+    old, new = _entry("player,3Aold.json", 1000), _entry("player,3Anew.json", 2000)
+    keeper = _entry("lib.json", 1000)  # the solver script, not a player
+    prune_player_cache(_dir, "v1")
+    assert not os.path.exists(old) and os.path.exists(new) and os.path.exists(keeper)
+
+    # A solver-version change drops even the newest: feeding a preprocessed
+    # player to a version that cannot parse it would fail every resolve.
+    prune_player_cache(_dir, "v2")
+    assert not os.path.exists(new) and os.path.exists(keeper)
+
+    # Pruning an empty (or brand-new) cache dir is not an error.
+    prune_player_cache(os.path.join(_dir, "unborn"), "v1")
 
 # The URL states its own deadline; a margin keeps us off the edge.
 assert expiry_of("https://x/videoplayback?expire=2000000000&n=1") == 2000000000 - 300

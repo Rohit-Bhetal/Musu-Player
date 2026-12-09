@@ -145,15 +145,21 @@ Three measured facts forced that shape:
 2. **Stream URLs are IP-pinned.** Every googlevideo URL carries an `ip=`
    parameter tying it to whoever resolved it, so a service that returned the URL
    would 403 on the phone's first byte. The extractor fetches the bytes itself.
-3. **Resolving costs ~2.5 s.** A seeking Safari issues many range requests per
-   track, so the extractor caches each resolved URL until shortly before its own
-   `expire=` deadline. Measured: 2.5 s cold, **49 ms** warm.
-4. **One open-ended read is throttled; ranges are not.** Asking googlevideo for
-   a whole file gets ~32 KB/s — a 4.25 MB song took **131 s**, longer than the
-   song. The same bytes pulled as 1 MiB ranges took **2.9 s**. So the extractor
-   always reads upstream in `CHUNK_BYTES` ranges, whatever the app asked for.
-   Without this the download queue would be unusable, which is easy to miss
-   because playback alone looks fine either way.
+3. **Resolving is the slow part, so it is cached twice.** A seeking Safari
+   issues many range requests per track, so the extractor caches each resolved
+   URL until shortly before its own `expire=` deadline. Underneath that,
+   yt-dlp must run node over YouTube's player JS to solve the URL's `n`
+   challenge; that result depends only on the player URL, which YouTube
+   rotates every few days, so `warm_yt_dlp()` turns on the preprocessed-player
+   cache yt-dlp ships disabled. Measured on the phone: **9.4 s** cold,
+   **5.0 s** once that cache is warm, ~50 ms from the URL cache.
+4. **Open-ended reads are no longer throttled.** This used to say the opposite,
+   and the extractor used to re-request everything past the first MiB as 1 MiB
+   ranges because a whole-file read got ~32 KB/s (a 4.25 MB song took 131 s,
+   against 2.9 s chunked). That was the unsolved `n` parameter, not the shape
+   of the request — yt-dlp solves `n` now, and re-measured on the phone a
+   22.4 MB track reads open-ended at **17.9 MB/s** against **7.1 MB/s**
+   chunked. The extractor streams the one response it already has open.
 
 Because the audio arrives same-origin, a YouTube track is an ordinary track:
 `<audio>` plays it, Media Session puts it on the **Lock Screen and Dynamic

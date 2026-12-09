@@ -1,11 +1,10 @@
-import copy, hmac, json, os, re, socket, subprocess, threading, time, urllib.error, urllib.parse, urllib.request, sys
+import copy, glob, hmac, json, os, re, socket, subprocess, threading, time, urllib.error, urllib.parse, urllib.request, sys
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 # --- Configuration ---
 TOKEN = os.environ.get("EXTRACTOR_TOKEN", "")
 PORT = int(os.environ.get("PORT", "8080"))
 VIDEO_ID_RE = re.compile(r"^[\w-]{11}$")
-RANGE_HEADER = re.compile(r"^bytes=(\d+)-(\d*)$")
 
 POT_SERVER_PORT = 4416
 
@@ -35,7 +34,11 @@ CLIENT_CHAINS = [
 # so far) — keep watching chain=<i> in ~/extractor.log; if mweb keeps winning
 # over more resolves, cut the losing chains down or out entirely.
 
-CHUNK_BYTES = 1 << 20
+CACHE_DIR = os.path.expanduser("~/.cache/yt-dlp")
+# yt-dlp writes EJS's preprocessed players into this section of CACHE_DIR,
+# under keys starting "player" (see warm_yt_dlp).
+PLAYER_CACHE_DIR = os.path.join(CACHE_DIR, "challenge-solver")
+
 _cache: dict[str, dict[str, object]] = {}
 _lock = threading.Lock()
 _request_semaphore = threading.Semaphore(5)
@@ -53,18 +56,63 @@ def expiry_of(url: str) -> float:
     found = re.search(r"[?&]expire=(\d+)", url)
     return float(found.group(1)) - EXPIRY_MARGIN_SEC if found else time.time() + 1800
 
-def parse_range(header: str | None, total: int) -> tuple[int, int, bool]:
-    match = RANGE_HEADER.match(header or "")
-    if not match:
-        return 0, total - 1, False
-    start = int(match.group(1))
-    end = int(match.group(2)) if match.group(2) else total - 1
-    if start >= total:
-        return 0, total - 1, False
-    return start, min(end, total - 1), True
+def prune_player_cache(directory: str, stamp: str, keep: int = 1) -> None:
+    """Keeps the newest `keep` preprocessed players, and keeps none at all when
+    `stamp` (the versions that wrote them) has changed.
 
-def chunks(start: int, end: int, size: int = CHUNK_BYTES) -> list[tuple[int, int]]:
-    return [(at, min(at + size - 1, end)) for at in range(start, end + 1, size)]
+    Both halves are what yt-dlp wanted before it would enable this cache
+    itself. Entries are ~4MB each and a new one is written every time YouTube
+    rotates its player, so without a cap they accumulate on a phone forever.
+    And a preprocessed player written by one solver version is not guaranteed
+    to parse under another, which would fail *every* resolve rather than just
+    the first — so an upgrade throws the lot away and re-preprocesses once.
+    """
+    marker = os.path.join(directory, "written-by")
+    try:
+        os.makedirs(directory, exist_ok=True)
+        written_by = ""
+        if os.path.isfile(marker):
+            with open(marker) as f:
+                written_by = f.read()
+        # "player*" and not the full encoded key: yt-dlp percent-encodes the
+        # player URL into the filename, but never the literal prefix.
+        entries = sorted(glob.glob(os.path.join(directory, "player*.json")), key=os.path.getmtime)
+        for stale in entries if written_by != stamp else entries[:-keep]:
+            os.unlink(stale)
+        with open(marker, "w") as f:
+            f.write(stamp)
+    except OSError as e:
+        # A cache we failed to prune still resolves; it just grows. Never fatal.
+        print(f"player cache prune failed: {e}", file=sys.stderr)
+
+_warmed = threading.Event()
+
+def warm_yt_dlp() -> None:
+    """Imports yt-dlp and turns on EJS's preprocessed-player cache.
+
+    yt-dlp ships that cache off — "currently disabled as files are large and we
+    do not support rotation" (jsc/_builtin/ejs.py) — so every resolve re-runs
+    node over YouTube's whole player JS to preprocess it again. Measured on the
+    phone: 4.2s of a 9.4s resolve, paid per video even though the result
+    depends only on the player URL, which YouTube rotates every few days.
+    Turning it on makes a warm resolve ~5.0s; prune_player_cache above is the
+    size cap and the rotation handling it was missing.
+    """
+    import yt_dlp
+
+    try:
+        from yt_dlp.extractor.youtube.jsc._builtin import vendor
+        from yt_dlp.extractor.youtube.jsc._builtin.ejs import EJSBaseJCP
+    except ImportError as e:
+        # The Dockerfile pins a SABR fork rather than the phone's release, so
+        # an EJS-less yt-dlp is reachable here. Slow resolves, not no resolves.
+        print(f"EJS player cache unavailable, resolves stay slow: {e}", file=sys.stderr)
+        return
+
+    EJSBaseJCP._ENABLE_PREPROCESSED_PLAYER_CACHE = True
+    if not _warmed.is_set():
+        _warmed.set()
+        prune_player_cache(PLAYER_CACHE_DIR, f"{yt_dlp.version.__version__} {vendor.VERSION}")
 
 def bgutil_is_up() -> bool:
     try:
@@ -103,6 +151,7 @@ def resolve(video_id: str) -> tuple[str, dict[str, str]]:
         for key in [k for k, v in _cache.items() if v["expiry"] <= now]:
             del _cache[key]
 
+    warm_yt_dlp()
     from yt_dlp import YoutubeDL
 
     base_opts = {
@@ -114,10 +163,13 @@ def resolve(video_id: str) -> tuple[str, dict[str, str]]:
         "quiet": True,
         "no_warnings": True,
         "noplaylist": True,
-        "cachedir": os.path.expanduser("~/.cache/yt-dlp"),
+        "cachedir": CACHE_DIR,
         "extractor_args": {
             "youtubepot-bgutilhttp": {"base_url": [f"http://127.0.0.1:{POT_SERVER_PORT}"]},
-            "youtube": {"player_skip": ["webpage"]},
+            # initial_data is the /youtubei/v1/next call: title, description,
+            # related videos. ~1s of every resolve for metadata nothing here
+            # reads — only info["url"] and info["http_headers"] are used.
+            "youtube": {"player_skip": ["webpage", "initial_data"]},
         },
         "js_runtimes": {"node": {}},  # dict of {runtime: config}, not a bare list
         "remote_components": ["ejs:github"],
@@ -261,47 +313,38 @@ class ExtractorHandler(BaseHTTPRequestHandler):
 
         try:
             with urllib.request.urlopen(req, timeout=30) as response:
-                status = response.status
-                headers = dict(response.headers)
-
-                self.send_response(status)
-                for header, value in headers.items():
+                self.send_response(response.status)
+                for header, value in response.headers.items():
                     if header.lower() not in ("transfer-encoding", "content-encoding"):
                         self.send_header(header, value)
 
                 self.end_headers()
 
-                content_length = int(headers.get("Content-Length", 0))
-                if content_length:
-                    start, end, _ = parse_range(range_header, content_length)
-                    chunk_spans = chunks(start, end)
-                    # `response` above was already opened with this exact Range (or
-                    # none), so its first span's bytes are already in flight — serve
-                    # those directly instead of discarding the connection and paying
-                    # a second googlevideo round-trip to re-request the same bytes.
-                    first_s, first_e = chunk_spans[0]
-                    remaining = first_e - first_s + 1
-                    while remaining > 0:
-                        chunk = response.read(min(8192, remaining))
-                        if not chunk:
-                            break
-                        self.wfile.write(chunk)
-                        remaining -= len(chunk)
-                    for s, e in chunk_spans[1:]:
-                        chunk_req = urllib.request.Request(url, headers=media_headers)
-                        chunk_req.add_header("Range", f"bytes={s}-{e}")
-                        with urllib.request.urlopen(chunk_req, timeout=30) as chunk_response:
-                            while True:
-                                chunk = chunk_response.read(8192)
-                                if not chunk:
-                                    break
-                                self.wfile.write(chunk)
-                else:
-                    while True:
-                        chunk = response.read(8192)
-                        if not chunk:
-                            break
-                        self.wfile.write(chunk)
+                # Stream the connection already open on exactly these bytes.
+                # Everything past the first 1MiB used to be re-requested as its
+                # own ranged GET, because an open-ended read was measured at
+                # ~32KB/s against 1MiB ranges' 1.5MB/s (docs/MUSIC_SOURCE.md).
+                # That throttling was the unsolved `n` URL parameter, which
+                # yt-dlp now solves (the node run warm_yt_dlp caches);
+                # re-measured on the phone, a 22.4MB track reads open-ended at
+                # 17.9MB/s and chunked at 7.1MB/s, so the chunking now only
+                # buys 22 extra TCP+TLS handshakes. It also silently dropped
+                # the tail of any Range that did not start at 0, since the
+                # spans were cut against the partial length as if it were the
+                # whole file.
+                while True:
+                    chunk = response.read(65536)
+                    if not chunk:
+                        break
+                    self.wfile.write(chunk)
+        except (BrokenPipeError, ConnectionResetError):
+            # Skipping a track aborts this request by design (the Pages proxy
+            # forwards the abort), so this is the single most ordinary thing
+            # that happens here — and it was filling the only log this box has
+            # with tracebacks, 136 of them against 67 resolves. There is also
+            # no socket left to send _fail()'s 502 down, which is what actually
+            # raised the traceback.
+            pass
         except Exception as e:
             self._fail(502, f"Proxy error: {e}")
 
@@ -317,10 +360,10 @@ if __name__ == "__main__":
         )
 
     start_bgutil()
-    # resolve() imports yt-dlp lazily (so test_server.py can import this module
+    # resolve() warms yt-dlp lazily (so test_server.py can import this module
     # without yt-dlp installed) — pay that import cost here, in the background,
     # instead of on the first real request after every boot/restart.
-    threading.Thread(target=lambda: __import__("yt_dlp"), daemon=True).start()
+    threading.Thread(target=warm_yt_dlp, daemon=True).start()
     wait_for_pot_server()
 
     server = ThreadingHTTPServer(("0.0.0.0", PORT), ExtractorHandler)

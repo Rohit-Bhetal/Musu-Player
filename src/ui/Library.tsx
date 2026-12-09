@@ -1,5 +1,5 @@
 import type { CSSProperties, JSX } from 'react'
-import { useEffect, useState } from 'react'
+import { Fragment, useEffect, useState } from 'react'
 import type { Track } from '../source/MusicSource'
 import { isStandalone, online } from '../pwa/pwa'
 import { player } from '../player'
@@ -15,7 +15,7 @@ import { firebaseConfigured } from '../sync/firebase'
 import { currentJam } from '../sync/jam'
 import { friendsListening } from '../sync/presence'
 import { PillIndicator } from '../components/kibo-ui/pill'
-import { jamOffer } from './Friends'
+import { Avatar, jamOffer } from './Friends'
 import { TrackRow } from './TrackRow'
 import { NEXT_THEME, setTheme, theme, type ThemeMode } from './settings'
 
@@ -205,6 +205,23 @@ function FeaturedHero({ track, onSelect }: { track: Track; onSelect: () => void 
  * someone is live, which is the same distinction that keeps the playing
  * marker off the gradient — see DESIGN.md, "Status is not brand".
  *
+ * IT IS A SECTION, NOT A CARD, when more than one friend is live. The owner
+ * asked for "a friends section which shows what they are playing", and one
+ * `listening.find(...)` was answering only half of that. The front-runner
+ * keeps the sleeve — it is the one with something to join — and everyone
+ * else listening lands in a plain `.card` of `.friend-row`s underneath it:
+ * the exact rows the Friends panel already uses, not a second way of drawing
+ * a person. Capped at three, because this is Home's *trailer* for the
+ * Friends panel, and a fifth name here is a list nobody asked Home for.
+ *
+ * NO POLLING, DELIBERATELY. The owner asked for "a useEffect so it keeps
+ * polling the data"; `friendsListening` and `currentJam` are already live
+ * Firestore `onSnapshot` listeners pushed into stores, and `useStore` already
+ * re-renders this on every push — verified in src/sync/presence.ts, which
+ * emits on each snapshot and dedupes by signature, so nothing staled in
+ * between. An interval on top would be strictly worse: extra reads, and
+ * latency a push does not have.
+ *
  * WHEN IT RENDERS, and the three cases:
  *   - a friend is listening, no jam        -> "Start a jam" (jamOffer's own
  *                                             default, not a second copy)
@@ -226,37 +243,62 @@ function JamHero(): JSX.Element | null {
 
   // Prefer someone actually playing over someone paused — the card's whole
   // claim is that there is something live to join.
-  const front = listening.find((row) => row.playing && row.title) ?? listening.find((row) => row.title)
+  const live = listening.filter((row) => row.title)
+  const front = live.find((row) => row.playing) ?? live[0]
   if (!user || !front) return null
 
+  const others = live.filter((row) => row.uid !== front.uid).slice(0, 3)
   const offer = jamOffer(jam, user.uid, front.uid)
   const alreadyIn = jam !== null && jam.members.includes(front.uid)
 
   return (
-    <div className="featured-hero jam-hero">
-      {front.artworkUrl ? (
-        <img className="featured-hero-art" src={front.artworkUrl} alt="" decoding="async" referrerPolicy="no-referrer" />
-      ) : (
-        <span className="featured-hero-art" aria-hidden="true" />
-      )}
-      <div className="featured-hero-body">
-        <span className="featured-hero-eyebrow jam-hero-eyebrow">
-          <PillIndicator variant="success" pulse />
-          {jam ? `Jamming — ${jam.members.length} here` : 'Listening now'}
-        </span>
-        <h3 className="featured-hero-title">{front.title}</h3>
-        <p className="featured-hero-sub">
-          {front.name || 'A friend'} · {front.artist}
-        </p>
-        {offer ? (
-          <button type="button" className="featured-hero-btn" onClick={offer.run}>
-            {offer.label}
-          </button>
-        ) : alreadyIn ? (
-          <p className="jam-hero-note">In your jam</p>
-        ) : null}
+    <>
+      <div className="featured-hero jam-hero">
+        {front.artworkUrl ? (
+          <img className="featured-hero-art" src={front.artworkUrl} alt="" decoding="async" referrerPolicy="no-referrer" />
+        ) : (
+          <span className="featured-hero-art" aria-hidden="true" />
+        )}
+        <div className="featured-hero-body">
+          <span className="featured-hero-eyebrow jam-hero-eyebrow">
+            <PillIndicator variant="success" pulse />
+            {jam
+              ? `Jamming — ${jam.members.length} here`
+              : live.length > 1
+                ? `${live.length} friends listening`
+                : 'Listening now'}
+          </span>
+          <h3 className="featured-hero-title">{front.title}</h3>
+          <p className="featured-hero-sub">
+            {front.name || 'A friend'} · {front.artist}
+          </p>
+          {offer ? (
+            <button type="button" className="featured-hero-btn" onClick={offer.run}>
+              {offer.label}
+            </button>
+          ) : alreadyIn ? (
+            <p className="jam-hero-note">In your jam</p>
+          ) : null}
+        </div>
       </div>
-    </div>
+
+      {others.length > 0 ? (
+        <div className="card jam-others">
+          {others.map((row) => (
+            <div key={row.uid} className="card-row friend-row">
+              <Avatar name={row.name} photo={row.photo} />
+              <span className="friend-lines">
+                <span className="friend-name-line">{row.name || 'A friend'}</span>
+                <span className="friend-status">
+                  {row.playing ? <PillIndicator variant="success" pulse /> : null}
+                  {row.title} — {row.artist}
+                </span>
+              </span>
+            </div>
+          ))}
+        </div>
+      ) : null}
+    </>
   )
 }
 
@@ -340,6 +382,12 @@ export function Library({
   // one as the one bold Featured banner, any further ones as a smaller
   // gradient-card rail — never more than one full-size banner per screen.
   const firstCatalogIndex = rows.findIndex(([title]) => !PERSONAL_ROWS.has(title))
+  // Where JamHero goes: the owner asked for it "below recently played", and
+  // homeRows emits the personal rows first, so that is the last personal row
+  // and no further search is needed. -1 when the device has no downloads and
+  // no history at all, in which case there is nothing to be below and it
+  // leads, which is also what it did before this round.
+  const lastPersonalIndex = (firstCatalogIndex === -1 ? rows.length : firstCatalogIndex) - 1
 
   return (
     <>
@@ -368,14 +416,21 @@ export function Library({
 
       {!isOnline ? <div className="banner">Offline — showing what is already on this device.</div> : null}
 
-      {/* Above the rows, and above the skeleton: this is the only thing on
-          Home that DECAYS — a friend stops playing and it is gone — where
-          every shelf below is evergreen. It also does not depend on the
-          catalogue, so it must not wait behind its loading state. */}
-      <JamHero />
-
+      {/* MOVED, on request: "below recently played", not above everything.
+          It renders TWICE in the tree and never twice on screen, and that is
+          the one real cost of the move. The previous placement was argued on
+          the grounds that this card decays (a friend stops playing and it is
+          gone) and does not depend on the catalogue, so it must not wait
+          behind a slow fetch — which is still true, and homeRows awaits the
+          charts before it returns ANY row, personal ones included. So while
+          the catalogue is loading there is no "Recently played" to sit under
+          and it leads; once the rows land it takes its asked-for place under
+          them. Everything on screen re-lays-out at that moment anyway. */}
       {loading ? (
-        <HomeSkeleton />
+        <>
+          <JamHero />
+          <HomeSkeleton />
+        </>
       ) : error ? (
         <p className="empty is-error">
           <Icon name="retry" size={22} />
@@ -388,22 +443,28 @@ export function Library({
         </p>
       ) : (
         <>
+          {/* no Downloaded and no Recently played: nothing to be below */}
+          {lastPersonalIndex < 0 ? <JamHero /> : null}
           {rows.map(([title, tracks], i) => {
             if (PERSONAL_ROWS.has(title)) {
               return (
-                <section key={title}>
-                  <SectionHead title={title} />
-                  <div className="strip">
-                    {tracks.map((track, ti) => (
-                      <Tile
-                        key={track.id}
-                        track={track}
-                        active={track.id === playingId}
-                        onSelect={() => onPlay(tracks, ti)}
-                      />
-                    ))}
-                  </div>
-                </section>
+                <Fragment key={title}>
+                  <section>
+                    <SectionHead title={title} />
+                    <div className="strip">
+                      {tracks.map((track, ti) => (
+                        <Tile
+                          key={track.id}
+                          track={track}
+                          active={track.id === playingId}
+                          onSelect={() => onPlay(tracks, ti)}
+                        />
+                      ))}
+                    </div>
+                  </section>
+                  {/* "below recently played" — i.e. below the last of them */}
+                  {i === lastPersonalIndex ? <JamHero /> : null}
+                </Fragment>
               )
             }
 

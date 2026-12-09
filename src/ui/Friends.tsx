@@ -26,7 +26,7 @@ import { useStore } from './store'
 import { toast } from './toast'
 import { Icon } from './Icon'
 
-function Avatar({ name, photo }: { name: string; photo: string }): JSX.Element {
+export function Avatar({ name, photo }: { name: string; photo: string }): JSX.Element {
   return (
     <AvatarRoot className="friend-avatar">
       {photo ? <AvatarImage src={photo} alt="" referrerPolicy="no-referrer" /> : null}

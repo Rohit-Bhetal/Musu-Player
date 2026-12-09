@@ -641,6 +641,158 @@ genuinely in flight, and it stops when it lands. Under
 static *partial* bar would read as a progress fill stuck at 42 % — and an
 `sr-only role="status"` plus `aria-busy` carries it non-visually in every case.
 
+## Neumorphism, and the rim that read as a black border — a scoped amendment
+
+Asked for, in one sentence, after the pass above shipped:
+
+> "the nav bar and button has black border need to have glassy effect use
+> Neumorphism design in card and buttons also use glassy effect"
+
+Two requests in one, and the first one is a bug report about the last pass.
+
+### The black border is the accessibility rim, and it was overbuilt
+
+There is no black border in the stylesheet. There is exactly one **fully
+opaque, hard-edged, maximal-contrast** line anywhere on the chrome, and it
+was added one pass ago: `inset 0 0 0 1px var(--accent-text)` on the four lit
+pills (the selected tab, the selected chip, "Play now", the open Friends
+ball). In light mode `--accent-text` is `oklch(0.45 0.175 7.62)`, a near
+maroon, and as a 1px line around a pale pill at tab-bar size, "black border"
+is a fair description of what a person sees. It is also, definitionally, the
+opposite of frosted — a crisp geometric outline on a material whose whole
+claim is that it has no hard edges.
+
+**Every other edge in the system was audited and none of them is the
+complaint.** `--glass-border` is `oklch(0.55 0.14 7.62 / 0.2)` in light (a
+20 %-alpha coral hairline) and `oklch(1 0 0 / 0.14)` in dark (a white rim);
+the opaque `--border` appears only on separators *inside* surfaces (sheet
+head/foot rules, the friend-entry divider, the progress lane, `.log`), never
+as the outline of a bar, a card or a button. So one rule class changes, not
+nine.
+
+**It cannot simply be deleted.** It exists because the knockout flip left a
+*light* fill on *light* glass: measured against the nav bar over the worst
+ambient bloom, the pill's two stops are 2.26 / 2.81:1 — a real, measured
+WCAG 1.4.11 failure. Removing the rim restores a failure; keeping it keeps a
+black line. So it is re-specified rather than removed, on two axes:
+
+| | before | after |
+|---|---|---|
+| tone | `--accent-text`, L 0.45 — 7.34:1 vs the bar | `--rim-pill`, L 0.55 — **4.77:1** |
+| geometry | `inset 0 0 0 1px` — crisp | `inset 0 0 3px 1px` — 1px spread, 3px feather |
+
+The tone was picked to land *just* over the 3:1 floor instead of far past it:
+7.34:1 is text-grade contrast spent on a decoration, and that overshoot is
+precisely what reads as ink. The feather is what makes it a lit edge rather
+than an outline. Because a feathered edge's outermost pixel is partially
+covered and the exact coverage is the browser's business, the floor was
+computed at the pessimistic end too: **even if that pixel lands at only half
+strength over the pill fill, it is still 3.27 / 3.64:1** at the two stops. It
+passes whatever the gaussian actually does.
+
+**Dark mode's rim is a different object, and that is deliberate rather than
+drift.** The same light sweep on the *dark* bar already measures 4.90 /
+3.95:1 with no rim at all, so there the rim is not load-bearing and does not
+need to be coral. `--rim-pill` in dark is `oklch(1 0 0 / 0.22)` — the
+system's ordinary glass highlight, doing the neumorphic top-light job below
+and nothing else. Same declaration, same place, measured reason to differ.
+
+### Where neumorphism goes, and where glass keeps the surface
+
+Soft UI and glass are not the same idea and layering them everywhere is how
+both turn to mud. The rule this system adopts:
+
+> **Neumorphism needs a static ground.** Its entire illusion is that the
+> element is *extruded from the surface behind it* — same material, one light
+> source. That is true of every surface whose backdrop is `--grad-ambient`,
+> which is fixed and never moves: cards, both sleeves, hero cards, the
+> Settings panes, chips. It is **false** of the surfaces arbitrary content
+> scrolls underneath — the dock, the mini player, the jam bar, sheets, the
+> Friends ball. Nothing is extruded from a moving backdrop, and a soft-UI
+> shadow pair under a translucent bar reads as a drop shadow plus a smudge.
+> Those keep `--glass-shadow` and stay glass-first.
+
+Which is the honest answer to "nav bar *and* cards and buttons": the nav bar
+gets the **glassier** half of the request (its hard rim softens), the cards
+and buttons get the **neumorphic** half. Note that this is the same test the
+system already used to decide `--glass-nav` — the dock is the one surface
+with album art behind it — reused rather than invented.
+
+The pair itself is the defining move, not a single shadow:
+
+```
+--neu-hi     light       0.72 white      dark   0.06 white
+--neu-lo     light       brand hue @0.17 dark   0.50 black
+--neu-shadow     inset 0 1px 0 glass-hi, -5px -5px 14px hi, 6px 8px 18px lo
+--neu-shadow-sm  inset 0 1px 0 glass-hi, -2px -3px 8px  hi, 3px 4px 10px lo
+```
+
+Light from the top-left, i.e. the same diagonal the 135° brand sweep already
+uses. `--neu-lo` is brand-tinted for the reason every shadow in this file is:
+a coloured object casts a coloured shadow. **Dark mode inverts the pair's
+weights** — a bright highlight on a dark ground is a glare, not a light
+source, so the highlight drops to 6 % and the shadow carries the depth.
+`--neu-shadow` is composed purely of `var()`s, so each theme resolves it from
+its own two tokens and it needs no dark-mode copy.
+
+Applied to: `.card`, `.featured-hero` (and the jam sleeve with it),
+`.hero-card`, `.settings .card-row`, `.chip`. **`.chip:active` is debossed** —
+the same pair inverted and inset, so a press pushes the chip *into* the
+ground. It is additive to the existing `scale(0.96)`, so a reduced-motion
+user who loses the transform still gets the state.
+
+Three things deliberately **not** taken from the canonical neumorphism
+recipe, which the local style library (`ui-ux-pro-max`, style `neumorphism`)
+states as pastel grounds, `linear-gradient(145deg, …)` surfaces and a
+monochrome palette:
+
+- **No surface gradient.** Painting a 145° gradient onto every card would
+  compete with the material underneath; the glass tint *is* the surface here.
+- **No pastel re-ground.** The palette is the owner's literal brand range and
+  is not available to spend.
+- **The glass hairline stays.** The same library flags neumorphism's
+  accessibility risk as *high* precisely because a pure shadow-pair boundary
+  can fall under 3:1, and lists the 1px rim as part of the *glass* recipe.
+  So: neumorphism may replace a decorative border, never a load-bearing one.
+  That is the same rule the lit pill's rim is an instance of.
+
+### The friends card moves below "Recently played", and shows more than one
+
+> "put friends card below recently played and create friends section which
+> show what they are playing. use use effect so it keeps on pooling the data"
+
+**Position.** `JamHero` sat above everything, including the skeleton, argued
+on the grounds that it is the only thing on Home that *decays* and that it
+does not depend on the catalogue. That argument is about not waiting behind
+a slow fetch, and it survives: it now renders after the last **personal** row
+(Downloaded / Recently played), which `homeRows` emits first and which are
+local and synchronous. The one real cost is stated rather than hidden:
+`homeRows` awaits the charts before returning *any* row, so while the
+catalogue is loading there is no "Recently played" to be below — in that
+window the card leads, and it takes its asked-for place when the rows land.
+It is written as two sites in the tree and is never on screen twice. With no
+downloads and no history at all there is nothing to be below and it leads
+permanently, which is also what it did before.
+
+**Plurality.** "a friends section which shows what they are playing" was
+being answered by a single `listening.find(...)`. The front-runner keeps the
+sleeve — it is the one with something to join — and everyone else listening
+now lands in a plain `.card` of `.friend-row`s directly beneath it, the exact
+rows the Friends panel already draws, capped at three. Not a new visual
+language, and not a second way of drawing a person. The eyebrow counts with
+it ("3 friends listening"). The pair reads as one block: the sleeve gives up
+its section gap when the list follows it.
+
+**No polling, deliberately, against the letter of the request.**
+`friendsListening` and `currentJam` are live Firestore `onSnapshot`
+listeners pushed into stores, and `useStore` re-renders on every push —
+verified in `src/sync/presence.ts`, which emits on each snapshot and dedupes
+by signature, so nothing is cached stale in between. A `setInterval` layered
+on top would be strictly worse: extra reads, and latency a push does not
+have. The owner asked for *fresh data*, which is what is already there; the
+mechanism named is the one thing in the sentence that is not honoured, and
+this is the record of that.
+
 ## Craft layer
 
 **The focus ring — a measured fix, not a restyle.** Switching `--accent` to
@@ -895,14 +1047,34 @@ visual calls, in order:
    the owner typed. There is nothing left to infer and `--grad-brand` is
    literal, so this can be *disliked* but can no longer be *wrong*.
 
--1. **NEW, and the top visual risk of this pass — a light brand on light
-   glass.** Every filled brand surface in light mode is now a pale coral on
-   a near-white frosted panel. The *type* on it is fine (5.72–7.10:1) and the
-   new 1px rim gives the boundary 7.34:1, but **the fill's own 2.26–2.81:1
-   against the bar was never seen in a window**, and "does the selected tab
-   still read as selected at a glance in daylight" is a question arithmetic
-   cannot answer. If it reads washy, the fix is the rim's weight (it is one
-   `inset` term on four rules), not the fill — the fill is the brief.
+-1. **STILL the top visual risk, and now with a confirmed sighting — a light
+   brand on light glass.** Every filled brand surface in light mode is a pale
+   coral on a near-white frosted panel. The *type* on it is fine
+   (5.72–7.10:1). The boundary rim that made it legal was seen, and the owner
+   read it as a black border; it is now 4.77:1 and feathered instead of
+   7.34:1 and crisp (see the amendment above). The fill's own 2.26–2.81:1
+   against the bar is unchanged and **has still never been seen in a
+   window**. The rim now sits much closer to its 3:1 floor, so if the pill
+   reads washy the margin to spend is smaller than it was: raise
+   `--rim-pill`'s lightness back toward L 0.50 (5.92:1) before touching the
+   fill, which is the brief.
+
+-1b. **NEW — the feathered rim's actual edge coverage is a guess.** The
+   worst-case arithmetic above assumes the outermost pixel of
+   `inset 0 0 3px 1px` lands somewhere between half and full strength, and
+   both ends clear 3:1. What a given browser's shadow gaussian really paints
+   at that pixel was not measured, because nothing here can be. If the rim
+   turns out to be invisible rather than soft, the spread is the dial
+   (`1px` → `2px`), not the colour.
+
+-1c. **NEW — neumorphism over glass has never been seen stacked.** Soft-UI
+   shadows and `backdrop-filter` are each individually familiar; the two on
+   one surface, with a brand-tinted dark half, is the kind of thing that
+   either reads as pressed-from-the-page or reads as a halo of dirt, and
+   there is no way to tell from arithmetic. The static-ground rule above is
+   what keeps the risk off the bars, where it would be worst. Both shadow
+   compositions are one token each (`--neu-shadow`, `--neu-shadow-sm`), so
+   softening or reverting the whole layer is a two-line edit.
 
 -2. **NEW — `--on-accent` is dark ink and nobody has looked at it.** Dark type
    knocked out of a light coral pill is the correct contrast answer and the
@@ -1162,3 +1334,55 @@ Deliberately not done:
   programmatically). **Nothing here was seen in a browser**; the light-brand-on-
   light-glass look and the dark knockout ink are the two highest-uncertainty
   calls and are flagged as such in Known gaps.
+
+- 2026-12-09 — **Neumorphism, a softened rim, and the friends card moved.**
+  Three items of owner feedback on the pass above; full reasoning in
+  "Neumorphism, and the rim that read as a black border".
+
+  **The "black border" is found and re-specified, not deleted.** It is the
+  `inset 0 0 0 1px var(--accent-text)` accessibility rim added last pass to
+  the four lit pills — the only fully opaque hard edge on the chrome, a near
+  maroon in light mode, 7.34:1 against the nav bar where 1.4.11 asks for 3.
+  Every other edge was audited and cleared: `--glass-border` is a 20 %-alpha
+  coral hairline (light) / white rim (dark), and the opaque `--border` appears
+  only on separators *inside* surfaces, never as a bar, card or button
+  outline. The rim cannot go — the pill fill alone is 2.26 / 2.81:1 against
+  the bar — so it becomes `--rim-pill` at L 0.55 (**4.77:1**) with a 1px
+  spread and a 3px feather. Pessimistic floor, assuming the feathered edge
+  pixel lands at only half strength over the fill: **3.27 / 3.64:1**, still
+  over 3. Dark mode's copy is `oklch(1 0 0 / 0.22)` and is explicitly *not*
+  load-bearing there (the fill already measures 4.90 / 3.95:1 on the dark
+  bar), so it does the neumorphic top-light job instead.
+
+  **Neumorphism added as a real layer, with a stated boundary against glass.**
+  The rule: *neumorphism needs a static ground* — it goes on every surface
+  whose backdrop is the fixed `--grad-ambient` (`.card`, both sleeves,
+  `.hero-card`, the Settings panes, `.chip`) and never on the surfaces content
+  scrolls underneath (dock, mini player, jam bar, sheets, Friends ball), which
+  stay glass-first on `--glass-shadow`. Two new composed tokens
+  (`--neu-shadow`, `--neu-shadow-sm`) built from `--neu-hi` / `--neu-lo`, lit
+  from the top-left on the brand sweep's own 135° diagonal, brand-tinted dark
+  half, **weights inverted in dark** (highlight 0.72 → 0.06). `.chip:active`
+  is debossed, additive to the existing scale so reduced-motion keeps the
+  state. The canonical soft-UI 145° surface gradient, pastel re-ground and
+  border-removal are all deliberately declined, the last because a pure
+  shadow-pair boundary can fall under 3:1.
+
+  **`JamHero` moved below "Recently played"** — after the last personal row
+  rather than above the whole conditional. The original "must not wait behind
+  the catalogue" argument survives: personal rows are local and synchronous.
+  The cost is stated — `homeRows` awaits the charts before returning any row,
+  so during catalogue load there is no "Recently played" yet and the card
+  leads, taking its place when rows land. **It also stopped being one
+  friend**: everyone else listening is now a capped list of three
+  `.friend-row`s in a `.card` under the sleeve, reusing the Friends panel's
+  own rows and `Avatar` (one `export` keyword), with a counting eyebrow.
+  **No `setInterval` was added** despite the request naming polling:
+  `friendsListening` and `currentJam` are `onSnapshot` listeners pushed into
+  stores and re-read by `useStore` on every push — verified, not assumed.
+
+  Type scale, font stack, radii, the brand gradient and `--on-accent`
+  untouched. Both dark blocks kept in lockstep (three new declarations each).
+  **Nothing here was seen in a browser**: the feathered rim's real edge
+  coverage and neumorphism stacked on glass are the two new entries in
+  Known gaps.

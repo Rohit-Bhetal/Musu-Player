@@ -396,6 +396,62 @@
   /* A white rim is invisible on light glass sitting on a light ground, so the
      light edge is a tinted one and only the DARK theme gets the white rim. */
   --glass-border: oklch(0.55 0.14 7.62 / 0.2);
+
+  /* -- neumorphism -------------------------------------------------------
+     Asked for by name, on top of the glass: "use Neumorphism design in card
+     and buttons also use glassy effect". The two are not interchangeable and
+     they are not layered everywhere — the rule, argued in DESIGN.md, is:
+
+       NEUMORPHISM NEEDS A STATIC GROUND. Its whole illusion is that the
+       element is EXTRUDED FROM the surface behind it — same material, lit
+       from one side. That holds for every surface whose backdrop is
+       --grad-ambient, which is fixed and never moves: cards, the sleeves,
+       the Settings panes, chips. It does NOT hold for the surfaces arbitrary
+       content scrolls underneath (the dock, the mini player, the jam bar,
+       sheets, the Friends ball): nothing is extruded from a moving backdrop,
+       and a soft-UI shadow pair under a translucent bar reads as a drop
+       shadow plus a smudge. Those keep --glass-shadow and stay glass-first.
+
+     The pair, not a single shadow, is the defining move: a light-side
+     highlight and a dark-side shadow, offset on the same diagonal as the
+     brand sweep (135deg -> light from the top-left). --neu-lo is tinted with
+     the brand hue for the same reason --glass-shadow is: a coloured object
+     casts a coloured shadow, and black under coral glass reads dirty.
+
+     --neu-shadow composes only var()s, so each theme's own --neu-hi/--neu-lo
+     flow into it and it needs no dark-mode copy. */
+  --neu-hi: oklch(1 0 0 / 0.72);
+  --neu-lo: oklch(0.4 0.158 7.62 / 0.17);
+  --neu-shadow: inset 0 1px 0 var(--glass-hi), -5px -5px 14px var(--neu-hi), 6px 8px 18px var(--neu-lo);
+  --neu-shadow-sm: inset 0 1px 0 var(--glass-hi), -2px -3px 8px var(--neu-hi), 3px 4px 10px var(--neu-lo);
+
+  /* THE LIT PILL'S RIM, SOFTENED. This replaces a fully opaque
+     `inset 0 0 0 1px var(--accent-text)` that the owner read, correctly, as
+     a black outline: --accent-text is a near-maroon in light mode and that
+     hairline measured 7.34:1 against the nav bar, where 1.4.11 asks for 3.
+     A hard, maximal-contrast geometric line is also the exact opposite of
+     the frosted look the same sentence asked for.
+
+     It cannot simply go: the light sweep on light glass measures 2.26 /
+     2.81:1 against the bar on its own, which is a real, measured 1.4.11
+     failure. So the rim stays and gets two changes — a tone picked to land
+     just over the floor instead of far past it, and a 3px feather with 1px
+     spread instead of a crisp 1px line, so it reads as a lit edge rather
+     than an outline.
+
+     Measured against the nav bar over the worst ambient bloom, light mode:
+     at full coverage 4.77:1, and even if the feather leaves the outermost
+     pixel at only HALF strength over the pill fill it is still 3.27 / 3.64:1
+     at the two stops. Both clear 3:1, so the floor holds whatever the
+     browser's gaussian actually does with it.
+
+     DARK MODE'S RIM IS NOT LOAD-BEARING and is therefore a different thing:
+     the same light sweep on the DARK bar already measures 4.90 / 3.95:1
+     unaided. So dark takes the system's ordinary glass highlight instead of
+     a second coral line — the rim there is the neumorphic top-light, nothing
+     more. Same declaration, same place, different job, stated rather than
+     silently diverging. */
+  --rim-pill: oklch(0.55 0.175 7.62);
   --puck: oklch(0.205 0.012 7.62 / 0.1);
   /* The row-subtitle colour. Was iOS systemGray (#8e8e93) in both themes,
      which is 2.9:1 on a light ground — a real contrast failure, not a style
@@ -468,6 +524,13 @@
     --glass-shadow: 0 2px 10px oklch(0 0 0 / 0.5), 0 16px 42px oklch(0.2 0.079 7.62 / 0.45),
       inset 0 1px 0 var(--glass-hi);
     --glass-border: oklch(1 0 0 / 0.14);
+    /* Dark neumorphism inverts the pair: the highlight is a whisper (a bright
+       edge on a dark ground is a glare, not a light source) and the shadow
+       carries the weight. --rim-pill is the glass highlight here, not a
+       coral line — see :root for why dark does not need the measured rim. */
+    --neu-hi: oklch(1 0 0 / 0.06);
+    --neu-lo: oklch(0 0 0 / 0.5);
+    --rim-pill: oklch(1 0 0 / 0.22);
     --puck: oklch(1 0 0 / 0.1);
     --metadata: var(--muted);
     color-scheme: dark;
@@ -503,6 +566,9 @@
   --glass-shadow: 0 2px 10px oklch(0 0 0 / 0.5), 0 16px 42px oklch(0.2 0.079 7.62 / 0.45),
     inset 0 1px 0 var(--glass-hi);
   --glass-border: oklch(1 0 0 / 0.14);
+  --neu-hi: oklch(1 0 0 / 0.06);
+  --neu-lo: oklch(0 0 0 / 0.5);
+  --rim-pill: oklch(1 0 0 / 0.22);
   --puck: oklch(1 0 0 / 0.1);
   --metadata: var(--muted);
   color-scheme: dark;
@@ -1120,7 +1186,7 @@ h2.t-label {
   background: var(--grad-brand);
   color: var(--on-accent);
   font-weight: 700;
-  box-shadow: 0 2px 10px oklch(0.485 0.19 7.62 / 0.45), inset 0 0 0 1px var(--accent-text);
+  box-shadow: -2px -3px 8px var(--neu-hi), 0 3px 10px oklch(0.485 0.19 7.62 / 0.45), inset 0 0 3px 1px var(--rim-pill);
 }
 
 /* ------------------------------------------------------------- lists --- */
@@ -1327,14 +1393,24 @@ h2.t-label {
   border-radius: 999px;
   background: var(--glass);
   border: 1px solid var(--glass-border);
+  /* The neumorphic pair at chip scale. A resting chip sits on the fixed
+     ambient ground with nothing moving behind it, so the extrusion reads —
+     and this is the "buttons" half of the owner's request. */
+  box-shadow: var(--neu-shadow-sm);
   color: var(--text);
   white-space: nowrap;
   transition: background var(--dur-fade) ease-in-out, color var(--dur-fade) ease-in-out,
-    border-color var(--dur-fade) ease-in-out, transform var(--dur-fade) var(--ease-snappy);
+    border-color var(--dur-fade) ease-in-out, box-shadow var(--dur-fade) ease-in-out,
+    transform var(--dur-fade) var(--ease-snappy);
 }
 
+/* PRESSED IS DEBOSSED. The other half of soft UI: the same pair, inverted and
+   inset, so a press pushes the chip INTO the ground instead of only scaling
+   it. It is additive — the scale stays — so a reduced-motion user who loses
+   the transform still gets the state. */
 .chip:active {
   transform: scale(0.96);
+  box-shadow: inset 2px 3px 8px var(--neu-lo), inset -2px -2px 6px var(--neu-hi);
 }
 
 /* selected — the lit pill again, same as the tab bar */
@@ -1344,7 +1420,7 @@ h2.t-label {
   background: var(--grad-brand);
   border-color: transparent;
   color: var(--on-accent);
-  box-shadow: 0 2px 10px oklch(0.485 0.19 7.62 / 0.4), inset 0 0 0 1px var(--accent-text);
+  box-shadow: -2px -3px 8px var(--neu-hi), 0 3px 10px oklch(0.485 0.19 7.62 / 0.4), inset 0 0 3px 1px var(--rim-pill);
 }
 
 /* ------------------------------------------------- home tile carousel --- */
@@ -1421,7 +1497,7 @@ h2.t-label {
   background: var(--glass);
   backdrop-filter: var(--blur);
   -webkit-backdrop-filter: var(--blur);
-  box-shadow: var(--glass-shadow);
+  box-shadow: var(--neu-shadow);
   color: var(--text);
 }
 
@@ -1480,7 +1556,7 @@ h2.t-label {
 .featured-hero-btn {
   align-self: flex-start;
   background: var(--grad-brand);
-  box-shadow: 0 4px 14px oklch(0.485 0.19 7.62 / 0.42), inset 0 0 0 1px var(--accent-text);
+  box-shadow: -2px -3px 8px var(--neu-hi), 0 4px 14px oklch(0.485 0.19 7.62 / 0.42), inset 0 0 3px 1px var(--rim-pill);
   color: var(--on-accent);
   font-weight: 700;
   font-size: var(--fs-meta);
@@ -1538,6 +1614,19 @@ h2.t-label {
   margin: 3px 0 0;
 }
 
+/* THE REST OF THE ROOM. Everyone else who is listening, under the sleeve, as
+   the same .card of .friend-rows the Friends panel draws — no third way of
+   drawing a person. It is a continuation of the sleeve, not a second block,
+   so the sleeve gives up its section gap when this follows it and the pair
+   carries one gap between them. */
+.featured-hero.jam-hero:has(+ .jam-others) {
+  margin-bottom: 8px;
+}
+
+.jam-others {
+  margin-bottom: var(--section-gap);
+}
+
 /* Below ~420px the two columns leave the caption about 14 characters, so the
    sleeve goes full-bleed above its caption instead of beside it. */
 @media (max-width: 420px) {
@@ -1592,7 +1681,7 @@ h2.t-label {
   flex-direction: column;
   border-radius: var(--r-card);
   border: 1px solid var(--glass-border);
-  box-shadow: var(--glass-shadow);
+  box-shadow: var(--neu-shadow);
   overflow: hidden;
   text-align: left;
   scroll-snap-align: center;
@@ -1788,7 +1877,7 @@ h2.t-label {
   -webkit-backdrop-filter: var(--blur);
   border: 1px solid var(--glass-border);
   border-radius: var(--r-card);
-  box-shadow: var(--glass-shadow);
+  box-shadow: var(--neu-shadow);
   overflow: hidden;
 }
 
@@ -1890,7 +1979,7 @@ button.card:active .card-row {
   backdrop-filter: var(--blur-deep);
   -webkit-backdrop-filter: var(--blur-deep);
   border: 1px solid var(--glass-border);
-  box-shadow: var(--glass-shadow);
+  box-shadow: var(--neu-shadow);
 }
 
 /* each pane carries its own edge now */
@@ -1982,7 +2071,7 @@ button.card:active .card-row {
   background: var(--grad-brand);
   border-color: transparent;
   color: var(--on-accent);
-  box-shadow: 0 6px 20px oklch(0.485 0.19 7.62 / 0.5), inset 0 0 0 1px var(--accent-text);
+  box-shadow: -2px -3px 8px var(--neu-hi), 0 6px 20px oklch(0.485 0.19 7.62 / 0.5), inset 0 0 3px 1px var(--rim-pill);
 }
 
 /* the friend's photo fills the ball, clipped to the circle */

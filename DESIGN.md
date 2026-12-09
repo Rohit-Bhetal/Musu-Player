@@ -351,6 +351,86 @@ a horizontally-scrolling strip costs frames on a phone for an effect nobody
 can see at 40px tall. Marked in the stylesheet as a `shortcut:` with its
 upgrade condition.
 
+## More glass, in two named places — a scoped amendment
+
+Asked for directly, after the pass above shipped:
+
+> "for the navigation bar and settings page options use glassy effect roundy
+> transparent glass like structure."
+
+Both targets already *had* glass. The finding is that having it is not the
+same as reading as it, and the two gaps are different gaps.
+
+**The tab bar's gap was material, not shape.** `--r-nav` is 999px — a capsule
+cannot get rounder, and no amount of radius work was ever going to answer
+this. What the bar actually carried was `--glass-strong`, **the thickest tint
+in the system at 0.82 / 0.78**, on the one piece of chrome that is on screen
+every second the app is open. At 0.82 the panel colour supplies ~82 % of every
+pixel: it is a near-solid white capsule with a 24px blur working on the 18 %
+nobody can see. It now takes a thin tint and a deeper frost:
+
+| | Before | After |
+|---|---|---|
+| tint | `--glass-strong` 0.82 / 0.78 | **`--glass-nav` 0.62 / 0.62** |
+| frost | `--blur` 24px / sat 185 % | **`--blur-deep` 34px / sat 200 %** |
+| resting label | `--muted` | **`--text`** |
+
+Two new tokens, each with a reason the existing set could not cover:
+
+- **`--blur-deep`** — a thin tint over a *sharp* backdrop reads as a dirty
+  window, not as frosted glass. Transparency and frost have to move together
+  or the result is see-through rather than material. One value, no theme pair;
+  the frost is identical in both themes, as `--blur` already is.
+- **`--glass-nav`** — the dock is the only glass in the app with **arbitrary
+  album art** scrolling under it (everything else has the page ground or a
+  scrim behind it), so its floor is set by the worst possible cover. And the
+  two themes are not symmetric there: dark `--glass` at 0.50 lets a *white*
+  cover through far harder than light `--glass` at 0.62 lets a *black* one.
+  Dark therefore takes 0.62 too rather than inheriting 0.50.
+
+**The label move is what pays for the tint.** On an 0.82 panel a grey label
+was safe; on an 0.62 one `--muted` is 2.6:1 over a dark cover. Selection never
+depended on that colour — it is a filled brand pill plus weight 700, the
+system's own "state is a filled shape, never a tinted word" rule — so
+full-contrast resting labels cost nothing. Measured against the worst cover in
+each theme, the new bar is **better than the one it replaces**, not merely
+acceptable: see the table in the Craft layer.
+
+### Settings' options are individually glazed — a scoped exception
+
+This reverses, **for Settings only**, the rule this document has carried since
+the first Sleeve pass: a grouped list is one card, and its rows are divided by
+inset hairlines. That rule is unchanged everywhere else — Library shelves,
+Playlists, Downloads and the Friends sheet all still render as single cards,
+and nothing about them was touched.
+
+The argument for the exception, beyond "the owner asked": Settings' rows are
+not a list of like things you scan down looking for one. They are **discrete,
+independent options you act on one at a time**, and that is what the owner is
+seeing when they describe them as objects. So `.card` stops painting and
+becomes a plain `gap: 10px` stack, and the full glass recipe — tint, deep
+frost, rim, lift — moves down onto each `.card-row`. The inset hairline is
+deleted with it: a separator between two panes that already have their own
+edge and their own 10px of air is a line drawn through nothing.
+
+**`--r-card` (22px) is reused rather than minted larger**, and that was
+checked rather than assumed. On a 56px-tall pane 22px is already ~40 % of the
+height — about as round as a rectangle goes before it reads as a lozenge and
+the 16px text inset starts to collide with the arc. `--r-card-lg` (28px) is
+the sheet radius and would put the row's inset inside the corner curve. Rows
+go 50px → 56px: a standalone pane needs its own air, and it keeps the
+button rows comfortably over the 44px tap floor.
+
+Legibility is easier here than on the dock and is measured as such: nothing
+but the page ground ever scrolls behind a Settings pane, so `--glass`'s own
+alphas hold at 17.5 / 12.8:1 for a label and 6.3 / 6.1:1 for a value.
+
+Scoping is a single `.settings` wrapper `<div>` in `Settings.tsx` — the one
+change to that file. No row markup changed, so every chip, switch and `Value`
+row keeps the press-state work from the previous pass untouched; the shared
+`button.card-row:active` fill still out-specifies the new `.settings .card-row`
+background (0,2,1 over 0,2,0) for any row that is ever a button.
+
 ## Craft layer
 
 **The focus ring — a measured fix, not a restyle.** Switching `--accent` to
@@ -428,6 +508,11 @@ from OKLCH through linear sRGB, not estimated:
 | `--danger` on `--bg`, light / dark | 6.8 / 6.0:1 | 4.5 |
 | `--ok` live bar on `--bg`, light / dark | 4.7 / 9.4:1 | 3.0 |
 | `--text` on `--glass-strong`, light / dark | 17.5 / 12.5:1 | 4.5 |
+| Settings pane label — `--text` on `--glass` over the ground | 15.7 / 13.0:1 | 4.5 |
+| Settings pane value — `--muted` on `--glass` over the ground | 6.3 / 6.1:1 | 4.5 |
+| Tab label on `--glass-nav` over the ground | 15.7 / 12.7:1 | 4.5 |
+| Tab label on `--glass-nav` over the **worst cover** (black L / white D) | **6.5 / 3.6:1** | 4.5 |
+| …what that replaced (`--muted` on `--glass-strong`, same covers) | 4.6 / 2.9:1 | 4.5 |
 
 44px tap targets are preserved throughout; the three-way theme mechanism
 (`:root` / `prefers-color-scheme` / `[data-theme]`) is structurally
@@ -617,6 +702,22 @@ visual calls, in order:
    bar's clipping, never seen. The two may not look like they belong.
 7. **Eleven live `backdrop-filter`s on a scrolling screen.** Settings is a
    card list; Home stacks a hero, hero cards and empty states. Not profiled.
+   This got worse before it got better: Settings now draws **one
+   `backdrop-filter` per option row** instead of one per card — roughly a
+   dozen on that screen — and at the heavier `--blur-deep` radius. It is the
+   screen least likely to be scrolled fast, and the first thing to walk back
+   (to one blur on `.settings .card` with transparent rows) if Settings
+   stutters.
+
+8. **NEW — a tab label over a near-white album cover in dark mode is 3.6:1.**
+   Stated plainly rather than buried: the dark bar's worst case does not clear
+   4.5. It is a *pre-existing* failure that this pass improved rather than
+   introduced — the old bar was 2.9:1 in the same scenario — and the realistic
+   case (the page ground behind the dock) is 12.7:1. The pathological case
+   needs a cover that is uniformly near-white across the full 34px blur
+   neighbourhood under the bar. If it shows up in a real window, the fix is to
+   take `--glass-nav` dark back toward 0.70 (4.6:1), which costs some of the
+   translucency the owner asked for and nothing else.
 
 Deliberately not done:
 
@@ -680,3 +781,22 @@ Deliberately not done:
   reached the eleven section headers on Settings and Friends via the `.t-label`
   class that had been defined and never used. Type scale, font stack, glass
   scoping, radii, status hues and motion tokens all untouched.
+
+- 2026-12-09 — **more glass, in two named places.** A scoped amendment to
+  Aurora, not a new direction, on the owner's "for the navigation bar and
+  settings page options use glassy effect roundy transparent glass like
+  structure". The tab bar's gap turned out to be material rather than shape —
+  999px cannot get rounder — so it drops from the system's thickest tint
+  (`--glass-strong`, 0.82 / 0.78) to a new thin `--glass-nav` at 0.62 in both
+  themes, under a new `--blur-deep` (34px / 200 %), with resting labels moved
+  `--muted` → `--text` to pay for it; measured against the worst album cover
+  in each theme the result is better than what it replaced (6.5 / 3.6 against
+  4.6 / 2.9), and the dark worst case is now flagged as a known gap rather
+  than left implicit. Settings' options become individually-glazed panes — the
+  card stops painting, the glass recipe moves onto each row, the inset
+  hairline goes with it, rows go 50 → 56px and keep `--r-card`'s 22px. That is
+  a **deliberate, scoped exception** to the border-only / one-card-per-list
+  rule for Settings alone; Library, Playlists, Downloads and the Friends sheet
+  are untouched and the rule still stands for them. One `.settings` wrapper
+  div is the entire markup change, so every press state from the previous pass
+  survives. No token colour values, radii, type or motion changed.

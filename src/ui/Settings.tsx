@@ -175,8 +175,11 @@ export function Settings(): JSX.Element {
   const [debug, setDebug] = useState(debugConsoleEnabled)
   const hideMini = useStore(hideMiniWhenPaused)
 
+  // The wrapper exists only to scope the glass-pane treatment to this screen:
+  // ".card" is shared with Playlists and the Friends sheet, which stay as they
+  // are. See the ".settings" block in styles.css.
   return (
-    <>
+    <div className="settings">
       <h1>Settings</h1>
 
       {firebaseConfigured ? (
@@ -252,6 +255,6 @@ export function Settings(): JSX.Element {
           ))}
         </ol>
       )}
-    </>
+    </div>
   )
 }

@@ -16,10 +16,15 @@ export interface Jam {
   members: readonly string[]
   /** '' when the host's client sent an id we will not hand to the source. */
   trackId: string
-  /** The host's wall clock at the moment this track was at position 0. */
-  startedAtEpochMs: number
+  /** How far into the track the host was when it last wrote, in seconds. */
+  positionSec: number
   playing: boolean
-  /** Epoch ms, from the server's clock — the instant of the host's last write. */
+  /** *This* device's clock when that write arrived — never anybody else's.
+   * See jamPositionSec. */
+  receivedAtEpochMs: number
+  /** Epoch ms, from the server's clock — the instant of the host's last write.
+   * Only ever compared against another copy of itself, to pick the live room
+   * out of two. */
   updatedAtEpochMs: number
 }
 
@@ -39,27 +44,25 @@ const CLOCK_WRITE_MS = 5000
 /**
  * Where the room is in the current track, now.
  *
- * `startedAtEpochMs` is the host's clock at the moment the track was at
- * position 0, rewritten whenever they seek — so one subtraction answers
- * "where should I be", and there is no separate position field that could
- * fall out of step with it.
+ * The host writes where it *is*, and this device stamps when that arrived by
+ * its own clock — so the only subtraction here is one device's Date.now()
+ * minus an earlier Date.now() of the same device. That is the whole point.
  *
- * Paused, that clock has to stop somewhere. `updatedAt` is the server's stamp
- * on the write that paused it, which is exactly the instant it stopped, and it
- * is already on the document as the "something changed" marker — so pausing
- * costs no extra field. Without it a follower joining a paused room would seek
- * to however long ago the room started rather than to where it is being held.
+ * It used to anchor to the host's own clock (and, while paused, to the
+ * server's, which is a third clock again), which only works while every
+ * device agrees on what time it is. Nothing bounds how far apart two phones'
+ * clocks are, and DRIFT_SEC below allows 0.75s: a device a minute out put its
+ * follower a minute wrong and re-seeked it there once a second, for the whole
+ * session. Paused, the error was the host's offset from Google's clock
+ * instead — a different wrong answer, so resuming moved it again.
  *
- * Same trade as presence's elapsedSec: two devices are compared through their
- * own wall clocks, so accuracy is bounded by how far apart those clocks are
- * (NTP-synced phones, in practice) — which is the honest ceiling on a design
- * that syncs two independent <audio> elements over Firestore at all.
- * shortcut: no clock-offset handshake, revisit if a device is ever seconds out.
+ * What is left is the one-way delay between the host's write and this
+ * snapshot — a fraction of a second, and it cannot accumulate, because every
+ * write re-anchors it.
  */
 export function jamPositionSec(jam: Jam, now = Date.now()): number {
-  if (jam.startedAtEpochMs <= 0) return 0
-  const anchor = jam.playing || jam.updatedAtEpochMs <= 0 ? now : jam.updatedAtEpochMs
-  return Math.max(0, (anchor - jam.startedAtEpochMs) / 1000)
+  if (!jam.playing) return jam.positionSec
+  return Math.max(0, jam.positionSec + (now - jam.receivedAtEpochMs) / 1000)
 }
 
 /** The jam this device is in, or null. At most one — see watch(). */
@@ -76,17 +79,33 @@ function toMillis(raw: unknown): number {
  * treatment as a presence row: ids through playableTrackId before they can
  * reach the source, numbers through positiveNumber, and the member list capped
  * at what the rules allow so a forged one cannot paint an unbounded strip. */
-export function readJam(id: string, data: Record<string, unknown>): Jam {
+export function readJam(id: string, data: Record<string, unknown>, receivedAtEpochMs = Date.now()): Jam {
   const members = Array.isArray(data.members) ? (data.members as unknown[]) : []
   return {
     id,
     hostUid: typeof data.hostUid === 'string' ? data.hostUid : '',
     members: members.filter((uid): uid is string => typeof uid === 'string').slice(0, MAX_MEMBERS),
     trackId: playableTrackId(data.trackId),
-    startedAtEpochMs: positiveNumber(data.startedAtEpochMs),
+    positionSec: positiveNumber(data.positionSec),
     playing: data.playing === true,
+    receivedAtEpochMs,
     updatedAtEpochMs: toMillis(data.updatedAt),
   }
+}
+
+/** Keeps the arrival stamp of the last write that actually moved playback.
+ * Every other write to the room carries the same position — an invite,
+ * someone leaving, the host's own serverTimestamp resolving a moment after
+ * the estimate — and restamping those would make the room appear to jump back
+ * to wherever it was when the host last pressed something. */
+function stamped(room: Jam | null): Jam | null {
+  const previous = currentJam.get()
+  if (!room || !previous || previous.id !== room.id) return room
+  const moved =
+    previous.trackId !== room.trackId ||
+    previous.playing !== room.playing ||
+    previous.positionSec !== room.positionSec
+  return moved ? room : { ...room, receivedAtEpochMs: previous.receivedAtEpochMs }
 }
 
 // Same guard as friends.ts/cloudSync: an auth change landing while the SDK
@@ -120,7 +139,7 @@ async function watch(uid: string, generation: number): Promise<void> {
       const rooms = snap.docs
         .map((d) => readJam(d.id, d.data({ serverTimestamps: 'estimate' })))
         .sort((a, b) => b.updatedAtEpochMs - a.updatedAtEpochMs)
-      currentJam.set(rooms[0] ?? null)
+      currentJam.set(stamped(rooms[0] ?? null))
     },
     (error) => logEvent('jam:watch-failed', String(error)),
   )
@@ -179,7 +198,9 @@ async function publish(jam: Jam): Promise<void> {
     void updateDoc(doc(db, 'jams', jam.id), {
       trackId,
       playing: state.playing,
-      startedAtEpochMs: Math.round(now - positionSec * 1000),
+      // Not rounded, unlike presence's: the follower's drift threshold is
+      // under a second, so whole seconds here would be most of its budget.
+      positionSec,
       updatedAt: serverTimestamp(),
     }).catch((error: unknown) => reportPublishFailure(jam.id, error))
   } catch (error) {
@@ -285,7 +306,7 @@ export async function startJam(uids: readonly string[]): Promise<void> {
       hostUid: user.uid,
       members,
       trackId: currentTrackOf(state)?.id ?? '',
-      startedAtEpochMs: Math.round(Date.now() - player.progress.get().positionSec * 1000),
+      positionSec: player.progress.get().positionSec,
       playing: state.playing,
       createdAt: serverTimestamp(),
       updatedAt: serverTimestamp(),
